@@ -1,0 +1,142 @@
+# Changelog
+
+本项目所有重要改动都会记录在此文件。
+格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
+
+> **并行开发维护约定（给所有参与开发的对话 / 协作者）**
+>
+> 1. 每完成一个功能或修复，**立即**在下方 `## [Unreleased]` 的对应分类追加一行，写明影响范围。
+> 2. 同时提交规范 commit message：`feat:` 新功能 / `fix:` 修复 / `perf:` 性能 / `refactor:` 重构 / `docs:` 文档 / `chore:` 运维。
+> 3. 发版时把 `[Unreleased]` 的内容整体搬进新版本段、补日期与对比链接，然后清空 `[Unreleased]`。
+> 4. **改动事实以 `git log <上个tag>..HEAD --oneline` 为准**，对话日志只用于补充「为什么改」；不要靠翻对话来合并发布内容。
+> 5. 发版必须同步创建 GitHub Release，把该版本段落作为 Release notes（项目强制规则）。
+
+---
+
+## [Unreleased]
+
+> 新改动追加在这里（按 Added / Changed / Fixed / Removed 分类，每条一行）。
+
+---
+
+## [1.2.0] - 2026-12-07
+
+### Added
+
+- 图片生成页新增「图像编辑」子模式（与「文生图」并列切换）：步骤 1 上传区原图与参考图并列一排、中间竖虚线分隔（原图必填 1 张固定「图片1」，参考图最多 8 张「图片2..9」，说明文字分两排显示并着色），复用参考生视频同款素材卡片（点击缩略图插入标签、右上角 × 移除）；步骤 2 富文本提示词区，图片标签显示为带缩略图的中文彩色标签原子，无模板按钮，底部新增拖拽手柄可上下调整框高（默认高度已缩短），**输入 `@` 唤起已上传素材列表**（带缩略图与「图片N」编号，支持按名称/编号过滤、↑↓ 选择、Enter/Tab 确认、Esc 或点击外部关闭，选中后插入对应标签）；步骤 3 画面比例默认「跟随原图」（自动按原图宽高比匹配最接近档位，文字居中、无箭头图标），也可手动选。标签仅显示为中文，`data-tok` 仍保留 `<Picture N>` 原文，提交给引擎的提示词不变。生成复用现有 `/api/generate/image` 多参考图链路，原图作为第一张参考图提交；编辑模式的状态（子模式、素材、提示词、比例）纳入本地 UI 缓存
+
+### Changed
+
+- 图像编辑 `@` 素材列表改为跟随 `@` 字符悬浮显示（自动避让编辑器右边界，下方空间不足时上翻），列表项精简为「缩略图 + 图片N」标签，不再显示源文件名；列表弹出时默认不高亮任何项，↑↓ 才开始选择（回车/Tab 默认确认第一项）
+
+### Fixed
+
+- 修复图像编辑提示词框输入 `@` 后不显示素材列表：`renderEditMention()` 只渲染内容却没移除弹层的 `hidden` 类，导致列表被 CSS 隐藏；现在唤起时正常显示、关闭时重新隐藏
+- 兼容 tela v0.5.0+ 引擎：上游在 ABI v4 重构中移除了 `--spark` 参数，本机引擎版本 ≥0.5.0 时自动跳过全部 `--spark on/off`（速度/画质策略、长视频分窗、ref2va 分窗共 4 处），旧版（0.4.x）行为完全不变；版本探测为空时按旧版处理，避免误伤默认安装
+
+---
+
+## [1.1.2] - 2026-12-07
+
+### Fixed
+
+- 「当前版本」与「检查更新」解耦：检查更新不再覆盖当前版本号显示，当前版本始终由 `/api/local-versions` 本地接口提供，点检查更新只负责显示「发现新版本」提示与更新按钮
+- 启动不再自动弹出「实时日志监控面板」：任务轮询只允许本次会话由用户主动发起任务时展开日志，上次遗留的 running / last_error 状态不再触发面板；用户仍可点侧栏「实时日志」手动打开
+- 版本更新页进入时即时显示本机版本号：新增 `/api/local-versions` 只读本地接口（不访问外网），「客户端版本」「Tela 主程序版本」当前版本由「未检查」改为直接显示实际版本号；点「检查更新」后覆盖为比对结果
+- 一键更新无感化：修复点击「⚡ 一键更新」弹出右上角 toast 卡片的问题，失败/进度提示全部收进「版本更新」页内进度区，并加入真实进度条
+
+---
+
+## [1.1.1] - 2026-12-07
+
+### Added
+
+- README.md / README.en.md：标题下方 shields.io 语言 / 版本 / 引擎徽章行（English | 简体中文、Release v1.1.1、Best Engine tela v0.4.37），HTML 单行横排，三个徽章均可点击跳转（语言切中英文、Release 到 v1.1.1 tag、引擎到 tela 官方仓库）；修复 Markdown 嵌套写法在 GitHub / Hugging Face 渲染成竖排或源码的问题
+- RELEASE_NOTES_v1.1.1.md：独立发布说明文件，随 GitHub Release 一同发布
+
+### Changed
+
+- README.md / README.en.md：引擎徽章由 tela v0.4.7 更新为 v0.4.37，与实际升级后的引擎版本一致
+- Tela 引擎：从 v0.4.7（abi v2）升级到官方最新 v0.4.37（abi v3），整套替换 tela.exe / tela.dll / h3.dll / cublasLt64_12.dll / cudart64_12.dll；新增 v0.4.23 OpenAI HTTP API、v0.4.24 canvas 局部重绘 / FaceFix / RefMod / --shots、v0.4.35 --gpu-limit 显存节流、v0.4.36 Ref2VA 多参考视频等能力，旧调用参数保持兼容
+- assets/ 与 presets/：同步 v0.4.37 版本（新增 qwen3vl-act-scales.safetensors、qwen2-tokenizer 更新、viggle-remake.txt preset），0.4.37 依赖外部 act scales，缺失会导致生成时报 act_scales=missing
+- bin/tela.version：更新为 0.4.37，中台版本探测与「版本更新」页据此显示
+- 发布包：zip 约 1.29GB → 约 1.4GB，新增 resources/assets/ 与 resources/presets/ 映射，解压根目录结构不变（tela studio.exe + outputs/）
+
+### Fixed
+
+- README.md / README.en.md：徽章回退到 HTML 单行横排写法（撤销本地 SVG + 表格方案），GitHub / Hugging Face 线上显示正常；WorkBuddy 预览面板与实际线上渲染存在差异，属预览器自身限制，不再为迁就预览器改动 README
+
+### Removed
+
+- screenshots/badges/：移除为兼容预览器临时下载的三个本地徽章 SVG（badge-language / badge-release / badge-engine）
+
+---
+
+## [1.1.0] - 2026-12-06
+
+> v1.0 基线为 2026-12-05 19:05。本段收录此后全部改动，涵盖两个开发对话的合并结果。
+
+### Added
+
+- **MCP 服务一键启动与常驻**：桥接脚本收进仓库 `studio/tela_mcp_bridge.py`，`bootstrap.ps1` 随中台自动拉起；注册 Windows 计划任务 `TelaMCPBridge17861`（登录自启、失败自动重启 3 次）；桥接改用 `pythonw.exe` 消除启动黑框；MCP 工具由 20 个增至 24 个
+- **设置中心「MCP 配置」栏**：位于 AI 识别与版本更新之间，含桥接服务状态与控制（刷新/启停/日志）、开机自动启动开关（HKCU Run 项 + 带端口检测的 `mcp-autostart.ps1`，避免与计划任务重复启动）、外部客户端接入地址一键复制、固定调用规范说明
+- **批量任务队列**：`TaskManager` 新增 pending 队列、批次状态与落盘（`outputs/batches/*.json`），单 GPU 串行执行；新增 `/api/batch/submit|status|list|cancel|retry` 五个 API；桥接新增 4 个 batch 工具
+- **当前队列与历史任务同页**：左侧 1/3 当前队列、右侧 2/3 历史任务；历史支持搜索、状态筛选、分页与滚动加载，可查看参数、查看成片、重试；重启后从磁盘恢复历史记录；队列卡片撑满页面底部
+- **任务来源徽章**：队列与历史任务显示 MCP / 本地 / 未知三色标签，由 `X-Tela-Source` 请求头识别，重试归属于触发方
+- **实时生成进度**：解析引擎 HUD 信号为 0–99% 数值，队列进度条平滑推进并标注当前阶段
+- **MCP 规划规则注入工具返回值**：`PLANNING_RULES` 注入 `tela_workflows` 与 `tela_status` 的返回内容，约束外部 Agent 不要拆段拼接、不要弹方案确认、不要翻旧产物
+- **方案意图自动映射**：按「成片/交付/高清」与「验证/草稿/预览」等意图词分别选用 `pika_8step_hd` 与 `pika_2step`
+- **H3 提示词服务端规范化**：新增 `studio/h3_prompt_format.py`，自动生成六段正文、时间戳、`<d>[Chinese]` 台词与静默约束，并加入提交前 4 道校验；作品详情展示规范化后的真实提示词
+- **设置中心「版本更新」栏目**：位于 AI 识别与开发与建议之间，分「客户端版本」（hb88888888/Tela-MinimaxH3-Studio）与「Tela 主程序版本」（sfumato-ai/tela）两卡展示当前版本；纯手动检查，进入页面不自动请求；`/api/check-update` 扩展为双仓库检查并兼容旧字段
+- **品牌视觉落地（金橙光纤织物定稿）**：新增全套品牌图标与横幅，1:1 方图 + 深/浅横幅各 4 配色；窗口与桌面快捷方式改用金橙光纤 .ico；软件左上角品牌区接入金橙图标 + Georgia 衬线字标，随明暗主题自动切换深/浅两版
+- **Electron 启动即时显示**：双击后窗口立即加载本地 boot 页（`desktop/boot.html`，与主界面 loading 视觉一致），后端在后台启动；就绪后自动切到真实前端，由前端全局 bootLoading 无感衔接，消除启动空档黑屏
+- **免安装 zip 版与一键更新**：新增独立 electron-builder 打包工程，产出 `tela-studio-1.1.0-x64.zip`（exe 与作品库 `outputs/` 同在解压根目录）；设置里点「⚡ 一键更新」自动下载 / 解压 / 替换 / 重启，作品与配置原样保留、失败自动回滚
+
+### Changed
+
+- **默认 checkpoint 切换为 convrot**：ref2va auto 与两个 pika 工作流预设统一改用 `minimax_h3_ref2va_pruned_int8_convrot.safetensors`
+- **15 秒长视频默认关闭分窗**：新增 `long_video_window` 配置，默认 `off`，需要旧行为可设 `on`
+- **MCP 指令体系扩充**：instructions 由 5 条扩充至 3000+ 字符规范，并在工具描述与参数描述中重复关键约束
+- **重试语义**：重试改为复制参数生成新任务，原任务状态与产物不变；支持对历史任务重试
+- **队列任务 ID**：改为实例级唯一序列 `Q<时分秒微秒>_<6位序号>`，避免同秒碰撞
+- **界面文案通用化**：去掉 LibTV 特指，改为「MCP 客户端 / 外部软件 / Agent」等通用表述
+- **顶栏显卡名精简**：`shortGpuName()` 去冗长前缀、状态文字改「环境就绪」，显存括号由调用方拼回，最终显示 `RTX 4060 Ti (16G)`
+- **启动器品牌化**：`desktop/setup-exe.js` 从 electron.exe 复制并用 rcedit 换品牌图标与版本资源（FileDescription / ProductName = `tela studio`），任务管理器显示名正确；`.gitignore` 豁免品牌资源确保发版不丢失
+- **README 中英双版修订**：按免安装 zip 的实际路径与使用方式改写安装章节（zip 解压即用为主推、源码 bat 为备选）；核心功能表改用 HTML 表格并加 `white-space:nowrap` 修复模块名折行，补全图片 / 视频 / 换人 / MCP / AI 五个模块功能；封面横幅置顶全宽并新增任务队列 / 主题 / MCP / 性能截图
+
+### Fixed
+
+- **画面烧字幕**：Singularity_v2 checkpoint 会把 `<d>` 中文台词烧成画面字幕，切换 convrot 后消失（单变量验证）
+- **15 秒视频内容循环**：分窗 `--window-rope local` 导致每窗重复演绎全段，默认关闭分窗后消除
+- **音轨胡言乱语**：中文正文改为硬拦截，补齐英文 `<d>`、空场、无静默约束三道校验，音轨恢复为准确台词
+- **时间戳被误删**：参数噪声清理曾误伤 `00:00`，改为占位保护并兼容 `At MM:SS.mmm` 格式
+- **停止单任务误伤**：重试 ID 秒级碰撞导致按 ID 匹配时批量命中，改用唯一 ID 序列
+- **外部智能体生成不进队列**：单任务接口现登记进 batch_state，完成后回填状态并归档
+- **生图误套视频六段模板**：按任务 kind 分流 image / video，生图使用自然语言提示词
+- **WorkBuddy MCP 生图来源误判为本地**：stdio MCP 补 `X-Tela-Source: mcp` 请求头与 UA 兜底识别
+- **素材缺失仍占用显存**：提交层、执行层、重试层三层拦截并给出具体缺失路径
+- **性能条与 MCP 悬浮窗**：修复显存/内存单位缺失、进度条内联 width 覆盖导致不显示、悬浮窗间隙导致无法操作
+- **MCP 状态误报 stopped**：netstat 偶发失效时改用 socket 端口探测兜底
+- **MCP 端口中断提示**：状态翻转时右下角弹出单行提示，首次加载在线不打扰
+- **F5 刷新黑屏**：输入事件回调中同步 `loadURL` 会替换渲染进程，改为延迟执行 `reloadIgnoringCache`
+- **渲染进程被 killed 后黑屏卡死**：崩溃时销毁并重建整个 BrowserWindow，重建后直接加载真实前端
+- **作品详情关闭按钮**：文字按钮改为圆形叉号，并排除 Electron 拖动区域避免点击被吞
+- **MCP 桥接四处参数问题**：单素材 `ref_image` 类型、multiref 的 `ref_items` 兼容、`LoraSpec` 字典判断、顶层 `seconds` 被方案默认值覆盖
+- **队列刷新按钮**：补齐文字与点击动效，修复点击无效
+- **生图脚本绕开中台**：`gen_art_batch.sh` 改走中台 API（新增 `gen_art_via_api.py`），生成任务可进队列与日志
+- **中台黑屏卡死（GBK 解码）**：5 处 ffmpeg/ffprobe 的 `subprocess.run(capture_output=True)` 未指定编码，Windows 默认 GBK 解码子进程 UTF-8 输出抛异常拖垮线程池，统一加 `encoding="utf-8", errors="replace"`
+- **白色主题下品牌图不显示**：品牌图改为深/浅双图叠放、由 CSS 按 `body.theme-dark` 切换，去掉 JS 动态改 src 的加载空窗
+- **Tela 主程序版本探测**：改为优先读取 `bin/tela.version`（随主程序分发），升级时同步更新该文件；`.gitignore` 的 `bin/*` 豁免该文件确保随仓库分发
+- **版本更新页细节**：占位文字改「未检查」避免误以为自动检查；移除仓库地址与「→ 最新版本 vX」显示；改为纯手动触发（移除 VER_CHECKED 缓存守卫）；`desktop/package.json` 将 electron/rcedit 归入 dependencies 确保新装环境能生成品牌 exe
+
+### Removed
+
+- 批量拼接（concat）功能及相关 API 字段：每个任务只生成自身内容
+- 顶部窗口刷新按钮：因遮挡状态栏移除，保留 F5 / Ctrl+R 快捷键
+
+---
+
+[Unreleased]: https://github.com/hb88888888/Tela-MinimaxH3-Studio/compare/v1.1.2...HEAD
+[1.1.2]: https://github.com/hb88888888/Tela-MinimaxH3-Studio/compare/v1.1.1...v1.1.2
+[1.1.1]: https://github.com/hb88888888/Tela-MinimaxH3-Studio/compare/v1.1.0...v1.1.1
+[1.1.0]: https://github.com/hb88888888/Tela-MinimaxH3-Studio/compare/v1.0...v1.1.0
