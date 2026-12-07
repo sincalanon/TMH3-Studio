@@ -1,0 +1,43 @@
+# 重构路线图
+
+状态：✅ 完成　🚧 进行中　⬜ 未开始
+
+## Phase 1：后端整理 + API 规范化
+- ✅ 1a 拆分 `app.py` → `backend/tela_studio/` 30 个模块（业务代码逐行保留，`tools/split_app.py` 可复现）
+- ✅ 1a 消除「队列 ↔ worker」循环依赖（`TASKS.batch_runner` 注入）
+- ✅ 1a 修复 `TELA_EXE` 被 Windows 专用路径覆盖的问题
+- ✅ 1a `create_app()` 工厂 + lifespan 替代 `on_event`；`/api/health` 轻量探针；CORS 仅放行 Vite/Tauri 开发源
+- ✅ 1a 根目录可配置（`TELA_STUDIO_ROOT`）；bootstrap.ps1 / mcp-autostart.ps1 / MCP 桥接路径适配新结构
+- ✅ 1a 测试：54 个旧路由契约测试 + 假 tela CLI 端到端（提交 → 队列 → 产物落盘 → sidecar → 历史）
+- ⬜ 1b 为高频接口补 `response_model`（status / task / batch / library / workflows），前端响应类型改为自动生成
+- ⬜ 1b `_` 前缀的跨模块函数改为公开命名；`TaskManager` 拆为 Queue（批次）+ Runner（子进程）
+- ⬜ 1b 导入期副作用（mkdir / tela 版本探测）移入 lifespan
+- ⬜ 1b `schemas.py` 按模块拆分；`Literal` 收紧枚举字段（aspect / megapixels / video_submode …）
+
+## Phase 2：React 前端基础框架
+- ✅ Vite + React 18 + TS strict，路由、TanStack Query、Zustand
+- ✅ 布局：顶栏（GPU/环境状态、CPU/显存/内存性能条、缓存清理、卸载模型、主题）+ 侧边栏（队列角标）
+- ✅ 统一 API 客户端（`X-Tela-Source: local`、中文错误）、OpenAPI 生成请求类型
+- ✅ 桌面壳抽象 `lib/shell.ts`（Electron 窗口按钮已接通）
+- ✅ 未迁移页面通过 `/legacy/` 嵌入，过渡期零功能缺口
+
+## Phase 3：核心功能迁移
+- ✅ 图片生成（提示词、模板、比例、清晰度、1~9 张参考图 + `<Picture N>` 插入、方案、步数/种子、AI 写提示词、实时进度/日志、成片预览）
+- ✅ 任务队列（当前队列 + 历史批次、搜索/筛选/分页、停止/重新生成/删除、MCP/本地来源标识）
+- ✅ 作品库（按日期分组、无限滚动、详情弹窗含完整参数、键盘左右切换、删除）
+- ⬜ 视频生成（文生/单图、Ref2VA 多参 12 路、FL2VA 首尾帧、画幅/分辨率/时长、音轨模式、六段式提示词）
+- ⬜ 视频换人（角色/原视频、风格、三视图、试片/全长、音轨、AI 识别角色）
+- ⬜ 图像编辑子模式、`@` 素材提及
+- ⬜ 表单草稿同步到 `/api/ui-state`
+
+## Phase 4：MCP + AI 辅助 + 设置中心
+- ✅（基础）设置：常用、AI 识别（测试连接）、MCP 状态/重启/停止/复制地址、版本
+- ⬜ 方案库编辑器（四类业务分组、自动保存）
+- ⬜ 模型路径 / 首次配置向导（ComfyUI 关联、一键配齐 CUDA/FFmpeg/模型、下载进度）
+- ⬜ MCP 开机自启开关、日志查看
+- ⬜ MCP 桥接改为在后端进程内挂载（可选，减少一个常驻进程）
+
+## Phase 5：桌面打包
+- ✅ Electron 壳适配新目录（过渡）
+- ⬜ Tauri 2 壳：后端 sidecar 守护、健康检查、单实例、托盘、updater
+- ⬜ 免安装 zip 打包脚本（tela + CUDA + 嵌入式 Python + 前端 dist）

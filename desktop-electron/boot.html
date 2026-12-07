@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>TELA STUDIO</title>
+<style>
+  :root {
+    --primary: #6366f1;
+    --primary-soft: rgba(99,102,241,.16);
+    --card: #ffffff;
+    --subtle: #f1f3f9;
+    --border: #e4e7f0;
+    --muted: #8b90a5;
+    --text: #1f2437;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --card: #161a2b; --subtle: #101426; --border: #2a3049;
+      --muted: #8b90a5; --text: #e6e9f5;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; overflow: hidden; }
+  body {
+    font-family: -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
+    color: var(--text);
+    background: radial-gradient(circle at 50% 42%, var(--primary-soft), var(--card) 60%, var(--subtle));
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 18px; text-align: center; user-select: none;
+  }
+  /* Electron 无边框窗口拖动区：整页可拖 */
+  body { -webkit-app-region: drag; }
+  .boot-ring {
+    width: 64px; height: 64px; border-radius: 50%;
+    border: 3px solid var(--border); border-top-color: var(--primary);
+    box-shadow: 0 0 24px var(--primary-soft);
+    animation: bootSpin .9s linear infinite;
+  }
+  @keyframes bootSpin { to { transform: rotate(360deg); } }
+  .boot-title { font-size: 18px; font-weight: 800; letter-spacing: 1px; }
+  .boot-sub { font-size: 12px; color: var(--muted); min-height: 18px; }
+  .boot-dots::after { content: ''; animation: dots 1.4s steps(4,end) infinite; }
+  @keyframes dots { 0%{content:''} 25%{content:'·'} 50%{content:'··'} 75%{content:'···'} 100%{content:''} }
+</style>
+</head>
+<body>
+  <div class="boot-ring"></div>
+  <div class="boot-title">TELA STUDIO</div>
+  <div class="boot-sub" id="bootSub">正在启动中台服务<span class="boot-dots"></span></div>
+</body>
+</html>
