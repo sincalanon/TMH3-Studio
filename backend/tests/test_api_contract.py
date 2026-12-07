@@ -23,7 +23,7 @@ def _new_routes(app) -> set[tuple[str, str]]:
 
 
 def test_all_legacy_routes_present(client):
-    from tela_studio.main import app
+    from tmh3_studio.main import app
 
     missing = _legacy_routes() - _new_routes(app) - {("GET", "/")}
     assert not missing, f"缺失旧版路由: {sorted(missing)}"

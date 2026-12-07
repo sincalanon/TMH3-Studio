@@ -3,11 +3,11 @@
 状态：✅ 完成　🚧 进行中　⬜ 未开始
 
 ## Phase 1：后端整理 + API 规范化
-- ✅ 1a 拆分 `app.py` → `backend/tela_studio/` 30 个模块（业务代码逐行保留，`tools/split_app.py` 可复现）
+- ✅ 1a 拆分 `app.py` → `backend/tmh3_studio/` 30 个模块（业务代码逐行保留，`tools/split_app.py` 可复现）
 - ✅ 1a 消除「队列 ↔ worker」循环依赖（`TASKS.batch_runner` 注入）
 - ✅ 1a 修复 `TELA_EXE` 被 Windows 专用路径覆盖的问题
 - ✅ 1a `create_app()` 工厂 + lifespan 替代 `on_event`；`/api/health` 轻量探针；CORS 仅放行 Vite/Tauri 开发源
-- ✅ 1a 根目录可配置（`TELA_STUDIO_ROOT`）；bootstrap.ps1 / mcp-autostart.ps1 / MCP 桥接路径适配新结构
+- ✅ 1a 根目录可配置（`TMH3_STUDIO_ROOT`）；bootstrap.ps1 / mcp-autostart.ps1 / MCP 桥接路径适配新结构
 - ✅ 1a 测试：54 个旧路由契约测试 + 假 tela CLI 端到端（提交 → 队列 → 产物落盘 → sidecar → 历史）
 - ⬜ 1b 为高频接口补 `response_model`（status / task / batch / library / workflows），前端响应类型改为自动生成
 - ⬜ 1b `_` 前缀的跨模块函数改为公开命名；`TaskManager` 拆为 Queue（批次）+ Runner（子进程）

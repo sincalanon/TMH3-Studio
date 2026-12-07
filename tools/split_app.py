@@ -1,4 +1,4 @@
-"""One-shot splitter: studio/app.py (monolith) -> backend/tela_studio/* modules.
+"""One-shot splitter: studio/app.py (monolith) -> backend/tmh3_studio/* modules.
 
 Moves top-level definitions verbatim into domain modules, converts @app.* routes to
 APIRouter, then resolves cross-module names with pyflakes. Business logic is not edited
@@ -110,7 +110,7 @@ for n in tree.body:
         text = re.sub(r"^@app\.", "@router.", text, flags=re.M)
     chunks[mod].append(text)
 
-PKG = OUT / "tela_studio"
+PKG = OUT / "tmh3_studio"
 for mod, parts in chunks.items():
     p = PKG / (mod + ".py")
     p.parent.mkdir(parents=True, exist_ok=True)
@@ -122,14 +122,14 @@ for mod, parts in chunks.items():
     p.write_text(head + "\n" + body.lstrip("\n"), encoding="utf-8")
     init = p.parent / "__init__.py"
     if not init.exists(): init.write_text("")
-(PKG / "__init__.py").write_text('"""Tela Studio backend (UI + orchestration layer over the tela CLI)."""\n')
+(PKG / "__init__.py").write_text('"""TMH3 Studio backend (UI + orchestration layer over the tela CLI)."""\n')
 
 # symbol table: name -> module dotted path
 symtab = {}
 for name, mod in M.items():
-    symtab[name] = "tela_studio." + mod.replace("/", ".")
-symtab["MODEL_CATALOG"] = symtab["flatten_subfolders_with_hardlinks"] = symtab["scan_models_directory"] = "tela_studio.engine.model_registry"
+    symtab[name] = "tmh3_studio." + mod.replace("/", ".")
+symtab["MODEL_CATALOG"] = symtab["flatten_subfolders_with_hardlinks"] = symtab["scan_models_directory"] = "tmh3_studio.engine.model_registry"
 for n in ("ensure_visual_purity","format_h3_ref_prompt_auto","has_cjk_outside_dialogue","validate_h3_prompt"):
-    symtab[n] = "tela_studio.engine.h3_prompt_format"
+    symtab[n] = "tmh3_studio.engine.h3_prompt_format"
 import json; (OUT / "symtab.json").write_text(json.dumps(symtab, indent=0))
 print("modules:", sorted(chunks))

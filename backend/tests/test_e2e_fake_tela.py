@@ -15,7 +15,7 @@ def _wait_idle(client, timeout=15.0):
 
 
 def test_image_generation_through_queue(client):
-    root = Path(os.environ["TELA_STUDIO_ROOT"])
+    root = Path(os.environ["TMH3_STUDIO_ROOT"])
     r = client.post("/api/settings", json={"models_dir": str(root / "models")})
     assert r.status_code == 200, r.text
 

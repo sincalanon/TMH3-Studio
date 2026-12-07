@@ -1,4 +1,4 @@
-﻿# Tela Studio v2.0 全环境自适应启动引导引擎 (UTF-8 with BOM)
+﻿# TMH3 Studio v2.0 全环境自适应启动引导引擎 (UTF-8 with BOM)
 $ErrorActionPreference = "Continue"
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 $OutputEncoding = [System.Text.Encoding]::UTF8
@@ -7,10 +7,10 @@ $OutputEncoding = [System.Text.Encoding]::UTF8
 # 脚本位于 <根>/backend/scripts/，根目录为上两级
 $RootDir = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 Set-Location -Path $RootDir
-$Host.UI.RawUI.WindowTitle = "Tela Studio · 清爽全自动启动与创作中台 v2.0"
+$Host.UI.RawUI.WindowTitle = "TMH3 Studio · 清爽全自动启动与创作中台 v2.0"
 
 Write-Host "============================================================" -ForegroundColor Cyan
-Write-Host "  Tela Studio · MiniMax-H3 清爽全自动创作中台 v2.0" -ForegroundColor Cyan
+Write-Host "  TMH3 Studio · MiniMax-H3 清爽全自动创作中台 v2.0" -ForegroundColor Cyan
 Write-Host "============================================================" -ForegroundColor Cyan
 
 function Test-WorkingPython([string]$ExePath) {
@@ -182,7 +182,7 @@ if ($LASTEXITCODE -ne 0) {
 
 # ---- 顺带拉起 MCP 桥接 (17861)，供 LibTV 桌面端等外部 Agent 调用 ----
 # 用同一个已就绪的 $PyExe，独立最小化窗口运行；已在线则跳过，避免重复占用端口。
-$BridgeScript = Join-Path $RootDir "backend\tela_studio\mcp\bridge.py"
+$BridgeScript = Join-Path $RootDir "backend\tmh3_studio\mcp\bridge.py"
 if (Test-Path -LiteralPath $BridgeScript -PathType Leaf) {
     $bridgeOn = $false
     try {
@@ -202,10 +202,10 @@ if (Test-Path -LiteralPath $BridgeScript -PathType Leaf) {
     }
 }
 
-Write-Host "[2/2] 正在打开 Tela Studio 清爽创作中台窗口，请稍候..." -ForegroundColor Green
+Write-Host "[2/2] 正在打开 TMH3 Studio 清爽创作中台窗口，请稍候..." -ForegroundColor Green
 $env:PYTHONPATH = (Join-Path $RootDir "backend")
-$env:TELA_STUDIO_ROOT = $RootDir
-& $PyExe -m tela_studio
+$env:TMH3_STUDIO_ROOT = $RootDir
+& $PyExe -m tmh3_studio
 if ($LASTEXITCODE -ne 0) {
     Write-Host "[异常退出] 请截图上方报错信息以便排查。" -ForegroundColor Red
     exit 1

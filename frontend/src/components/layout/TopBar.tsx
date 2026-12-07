@@ -46,8 +46,10 @@ export function TopBar() {
   return (
     <header className="topbar">
       <div className="brand">
-        <img src={theme === "dark" ? "/brand_dark.png" : "/brand_light.png"} alt="" />
-        Tela Studio
+        <img src="/app-icon.png" alt="TMH3 Studio" />
+        <span>
+          <b className="brand-accent">TMH3</b> Studio
+        </span>
       </div>
       <EnvPill />
       <span className="spacer" />

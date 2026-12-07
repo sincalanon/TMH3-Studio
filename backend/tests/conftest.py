@@ -30,7 +30,7 @@ print("unknown", args); sys.exit(2)
 
 def pytest_configure(config):
     # 用临时 Tela 根目录运行：不依赖真实 tela 二进制 / GPU / 模型
-    tmp = Path(os.environ.get("PYTEST_TELA_ROOT", "/tmp/tela-studio-test-root"))
+    tmp = Path(os.environ.get("PYTEST_TELA_ROOT", "/tmp/tmh3-studio-test-root"))
     if tmp.exists():
         shutil.rmtree(tmp)
     (tmp / "bin").mkdir(parents=True)
@@ -44,15 +44,15 @@ def pytest_configure(config):
                    ensure_ascii=False),
         encoding="utf-8",
     )
-    os.environ["TELA_STUDIO_ROOT"] = str(tmp)
-    os.environ["TELA_FRONTEND_DIST"] = str(tmp / "no-frontend")
+    os.environ["TMH3_STUDIO_ROOT"] = str(tmp)
+    os.environ["TMH3_FRONTEND_DIST"] = str(tmp / "no-frontend")
 
 
 @pytest.fixture(scope="session")
 def client():
     from fastapi.testclient import TestClient
 
-    from tela_studio.main import app
+    from tmh3_studio.main import app
 
     with TestClient(app) as c:
         yield c

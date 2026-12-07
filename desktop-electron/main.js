@@ -7,7 +7,7 @@ const { spawn } = require('child_process');
 /* 该机远程/无独显环境下 GPU 子进程会崩溃，统一走软件渲染与无沙箱模式 */
 app.disableHardwareAcceleration();
 // 任务栏图标分组：让 Windows 用我们的 ico，而不是默认 Electron 图标
-app.setAppUserModelId('com.tela.studio.h3');
+app.setAppUserModelId('com.tmh3.studio');
 app.commandLine.appendSwitch('no-sandbox');
 app.commandLine.appendSwitch('disable-gpu');
 app.commandLine.appendSwitch('disable-gpu-compositing');

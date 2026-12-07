@@ -13,6 +13,13 @@
 
 ---
 
+## [2.0.0-alpha.1] - 2026-12-07
+
+- 项目更名：Tela-MinimaxH3-Studio → **TMH3-Studio**；Python 包 `tela_studio` → `tmh3_studio`；环境变量改为 `TMH3_STUDIO_*`（仍兼容 `TELA_STUDIO_ROOT`）
+- 新品牌：应用图标（金橙光纤播放键）、README 横幅、界面主色改为品牌金橙
+- 后端拆分为模块化 FastAPI 包；前端用 TypeScript + React + Vite 重写（图片生成 / 队列 / 作品库 / 设置已迁移）
+- 所有 `/api/*` 路径与 MCP 工具名（`tela_*`）保持不变
+
 ## [Unreleased]
 
 > 新改动追加在这里（按 Added / Changed / Fixed / Removed 分类，每条一行）。

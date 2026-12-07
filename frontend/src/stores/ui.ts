@@ -15,6 +15,6 @@ export const useUiStore = create<UiState>()(
       theme: "dark",
       toggleTheme: () => set((s) => ({ theme: s.theme === "dark" ? "light" : "dark" })),
     }),
-    { name: "tela-studio-ui" },
+    { name: "tmh3-studio-ui" },
   ),
 );

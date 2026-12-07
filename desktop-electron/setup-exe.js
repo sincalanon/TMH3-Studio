@@ -4,8 +4,8 @@
  * 背景：Windows 任务栏图标取自进程 exe 的资源图标，而不是 BrowserWindow.icon；
  * 任务管理器的「描述 / 名称」取自 exe 版本资源的 FileDescription / ProductName。
  * 启动器直接跑 electron.exe 会显示 Electron 默认图标与 "Electron" 字样。
- * 这里复制一份 electron.exe 为 TelaStudio.exe，用 rcedit 换成品牌图标与品牌名，
- * 使其在任务管理器中显示为 "tela studio"。
+ * 这里复制一份 electron.exe 为 TMH3Studio.exe，用 rcedit 换成品牌图标与品牌名，
+ * 使其在任务管理器中显示为 "TMH3 Studio"。
  *
  * 只在缺失、图标更新或版本名称不符时重建，避免每次启动都复制 250MB。
  * 依赖：node_modules/rcedit（package.json devDependencies）。
@@ -16,10 +16,10 @@ const { execFileSync } = require('child_process');
 
 const DIST = path.join(__dirname, 'node_modules', 'electron', 'dist');
 const SRC_EXE = path.join(DIST, 'electron.exe');
-const OUT_EXE = path.join(DIST, 'TelaStudio.exe');
+const OUT_EXE = path.join(DIST, 'TMH3Studio.exe');
 const ICO = path.join(__dirname, 'app.ico');
 const RCEDIT = path.join(__dirname, 'node_modules', 'rcedit', 'bin', 'rcedit.exe');
-const DISPLAY_NAME = 'tela studio';
+const DISPLAY_NAME = 'TMH3 Studio';
 
 function getVersionString(key) {
   try {
@@ -48,8 +48,8 @@ try {
     execFileSync(RCEDIT, [OUT_EXE, '--set-version-string', 'FileDescription', DISPLAY_NAME], { stdio: 'inherit' });
     execFileSync(RCEDIT, [OUT_EXE, '--set-version-string', 'ProductName', DISPLAY_NAME], { stdio: 'inherit' });
     execFileSync(RCEDIT, [OUT_EXE, '--set-version-string', 'InternalName', DISPLAY_NAME], { stdio: 'inherit' });
-    execFileSync(RCEDIT, [OUT_EXE, '--set-version-string', 'OriginalFilename', 'TelaStudio.exe'], { stdio: 'inherit' });
-    execFileSync(RCEDIT, [OUT_EXE, '--set-version-string', 'CompanyName', 'Tela Studio'], { stdio: 'inherit' });
+    execFileSync(RCEDIT, [OUT_EXE, '--set-version-string', 'OriginalFilename', 'TMH3Studio.exe'], { stdio: 'inherit' });
+    execFileSync(RCEDIT, [OUT_EXE, '--set-version-string', 'CompanyName', 'TMH3 Studio'], { stdio: 'inherit' });
     console.log('[setup-exe] 完成：任务管理器将显示 "' + DISPLAY_NAME + '"');
   } else {
     console.log('[setup-exe] exe 已是最新，跳过');

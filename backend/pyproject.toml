@@ -1,7 +1,7 @@
 [project]
-name = "tela-studio"
+name = "tmh3-studio"
 version = "2.0.0a1"
-description = "Tela Studio backend: UI + orchestration layer over the sfumato-ai/tela CLI"
+description = "TMH3 Studio backend: UI + orchestration layer over the sfumato-ai/tela CLI"
 requires-python = ">=3.10"
 dependencies = [
   "fastapi>=0.110.0",
@@ -15,17 +15,17 @@ download = ["modelscope>=1.15.0", "huggingface_hub>=0.24.0"]
 dev = ["pytest>=8", "httpx>=0.27", "ruff>=0.6", "mypy>=1.10"]
 
 [project.scripts]
-tela-studio = "tela_studio.main:main"
+tmh3-studio = "tmh3_studio.main:main"
 
 [build-system]
 requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
-include = ["tela_studio*"]
+include = ["tmh3_studio*"]
 
 [tool.setuptools.package-data]
-tela_studio = ["legacy_static/**/*", "mcp/*.ps1"]
+tmh3_studio = ["legacy_static/**/*", "mcp/*.ps1"]
 
 [tool.ruff]
 line-length = 120

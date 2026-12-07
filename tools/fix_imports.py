@@ -3,7 +3,7 @@ from pathlib import Path
 from collections import defaultdict
 root = Path(sys.argv[1]); symtab = json.loads((root/"symtab.json").read_text())
 for it in range(3):
-    out = subprocess.run([sys.executable,"-m","pyflakes",str(root/"tela_studio")],capture_output=True,text=True).stdout
+    out = subprocess.run([sys.executable,"-m","pyflakes",str(root/"tmh3_studio")],capture_output=True,text=True).stdout
     need = defaultdict(set); unknown=set()
     for line in out.splitlines():
         m = re.match(r"(.+?\.py):\d+:\d+:? undefined name '(\w+)'", line)
@@ -11,7 +11,7 @@ for it in range(3):
         f, name = m.groups()
         if name in symtab:
             mod = symtab[name]
-            selfmod = "tela_studio."+str(Path(f).relative_to(root/"tela_studio")).replace("/",".")[:-3]
+            selfmod = "tmh3_studio."+str(Path(f).relative_to(root/"tmh3_studio")).replace("/",".")[:-3]
             if mod != selfmod: need[f].add((mod,name))
         else: unknown.add((f,name))
     if not need: break

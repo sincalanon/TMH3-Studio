@@ -1,4 +1,4 @@
-# Tela Studio 2.0 架构说明
+# TMH3 Studio 2.0 架构说明
 
 > 本文是重构的设计基线。原则：**推理全部交给 sfumato-ai/tela 二进制，本项目只做 UI + 编排层；最大程度复用 v1.2.0 的业务逻辑。**
 
@@ -57,13 +57,13 @@ LibTV / Agent ──MCP──▶ 桥接(17861) ──HTTP──▶ 同一套 /ap
 ## 2. 目标结构
 
 ```
-Tela-MinimaxH3-Studio/
+TMH3-Studio/
 ├── backend/                     Python 3.10+ / FastAPI（复用 v1.2.0 业务逻辑）
 │   ├── pyproject.toml           依赖、ruff、pytest
 │   ├── requirements.txt         bootstrap.ps1 安装用
 │   ├── scripts/bootstrap.ps1    Windows 一键引导（找/下载 Python → 装依赖 → 拉起 MCP → 启动后端）
 │   ├── tests/                   契约测试 + 假 tela 端到端测试
-│   └── tela_studio/
+│   └── tmh3_studio/
 │       ├── main.py              create_app()：挂路由、依赖注入、静态资源、SPA 回退
 │       ├── schemas.py           全部请求模型（Pydantic）
 │       ├── core/                paths（根目录解析）、config（配置/方案文件）、system（GPU/CUDA/驱动/内存探测）
@@ -101,7 +101,7 @@ Tela-MinimaxH3-Studio/
 | API 路径 | **保持 `/api/*` 不变** | MCP 桥接（24 个工具）、旧前端、用户脚本都依赖它；契约测试保证一个不少 |
 | 拆分方式 | 脚本机械搬迁 + pyflakes 自动补 import | 业务代码逐行不变，风险最低；后续重构在新结构里逐个模块做 |
 | 循环依赖 | `TASKS.batch_runner` 依赖注入 | 队列不再 import 生成 worker |
-| 根目录 | `TELA_STUDIO_ROOT` 环境变量 > 仓库根 | 桌面壳、免安装包、开发环境用同一套代码 |
+| 根目录 | `TMH3_STUDIO_ROOT` 环境变量 > 仓库根 | 桌面壳、免安装包、开发环境用同一套代码 |
 | 服务端状态 | TanStack Query | 轮询、缓存、失效统一管理（性能 3s、运行中任务 1s） |
 | 客户端状态 | Zustand（persist） | 主题、表单草稿，体量小、无样板代码 |
 | 类型 | OpenAPI → `openapi-typescript` | 请求体与 Pydantic 模型自动一致；响应类型 Phase 1b 补 `response_model` 后同样生成 |

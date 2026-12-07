@@ -10,7 +10,7 @@ export function AppShell() {
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
     // 与旧版一致：同步窗口底色，避免切主题 / 重载时闪白
-    getShell()?.setBackgroundColor?.(theme === "dark" ? "#15161d" : "#f5f7fb");
+    getShell()?.setBackgroundColor?.(theme === "dark" ? "#0f1220" : "#f5f7fb");
   }, [theme]);
   return (
     <div className="app">
