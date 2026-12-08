@@ -1,0 +1,384 @@
+/**
+ * 视频生成（迁移自旧版 #panel-video），提交 /api/generate/video，字段与旧版一致，另加 ref_items_mp。
+ * 子模式：标准（文生 / 单图驱动）· 多参 Ref2VA（图片 + 多段参考视频 + 音频）· 首尾帧 FL2VA。
+ * 画幅 8 种、分辨率 360p–1080p、时长 3–20 秒、音轨四种模式；服务端负责 H3 六段整理与字幕防烧录。
+ */
+import { useMutation } from "@tanstack/react-query";
+import { useRef, useState } from "react";
+import { mediaUrl } from "@/api/client";
+import { libraryApi, llmApi, taskApi } from "@/api/endpoints";
+import type { UploadResponse } from "@/api/types";
+import { LivePanel } from "@/components/LivePanel";
+import { RecentWorks } from "@/components/RecentWorks";
+import { Card } from "@/components/ui/Card";
+import { ErrorBox } from "@/components/ui/ErrorBox";
+import { useEngineCaps, useStatus, useTask, useWorkflows } from "@/hooks/queries";
+import { type AudioMode, refTags, type VideoSubmode, useVideoDraft, videoSize } from "@/stores/videoDraft";
+import { RefTray } from "./RefTray";
+
+const SUBMODES: { v: VideoSubmode; label: string; desc: string }[] = [
+  { v: "standard", label: "文生 / 单图", desc: "纯文字生成，或上传 1 张图让它动起来" },
+  { v: "multiref", label: "多参 Ref2VA", desc: "多张图 + 多段参考视频 + 音频自由组合" },
+  { v: "fl2va", label: "首尾帧 FL2VA", desc: "给定开头 / 结尾画面，生成中间过渡" },
+];
+const RATIOS: { v: string; w: number; h: number }[] = [
+  { v: "16:9", w: 34, h: 19 },
+  { v: "1:1", w: 26, h: 26 },
+  { v: "3:4", w: 21, h: 28 },
+  { v: "4:3", w: 28, h: 21 },
+  { v: "9:16", w: 19, h: 34 },
+  { v: "2:3", w: 21, h: 32 },
+  { v: "3:2", w: 32, h: 21 },
+  { v: "21:9", w: 38, h: 16 },
+];
+const RESOLUTIONS = [360, 480, 720, 840, 960, 1080];
+const AUDIO_MODES: { v: AudioMode; label: string }[] = [
+  { v: "generate", label: "AI 同步生成 32kHz 立体声" },
+  { v: "forced", label: "继承参考视频原声（多参含视频时）" },
+  { v: "custom_file", label: "上传外部音频驱动" },
+  { v: "none", label: "静音输出" },
+];
+const CHIPS: { name: string; mode: VideoSubmode; text: string }[] = [
+  {
+    name: "💃 照着视频跳舞",
+    mode: "multiref",
+    text: "<Picture 1> performs the exact dance choreography of <Video 1>, matching its rhythm and body motion, while the camera movement follows <Video 2>. Natural lighting, live-action.",
+  },
+  {
+    name: "👗 换装复刻动作",
+    mode: "multiref",
+    text: "The character from <Picture 1> wearing the outfit from <Picture 2> fully recreates the camera motion and action timing of <Video 1>, natural detailed lighting.",
+  },
+  {
+    name: "🗡 风雪剑客分镜",
+    mode: "standard",
+    text: "Aerial wide shot: a swordsman in white stands alone on a snowy mountain peak, cloak flapping, howling wind || Sudden cut to an extreme close-up of his eyes snapping open as he draws his sword, crisp metallic ring.",
+  },
+];
+
+function SlotUpload({ label, value, accept, onChange }: {
+  label: string;
+  value: UploadResponse | null;
+  accept: string;
+  onChange: (v: UploadResponse | null) => void;
+}) {
+  const ref = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+  return (
+    <div className="slot">
+      <div className="muted" style={{ fontSize: 12.5, marginBottom: 6 }}>{label}</div>
+      {value ? (
+        <div className="ref-tile">
+          {value.media_type === "image" ? <img src={mediaUrl(value.url)} alt="" /> : <span className="ref-audio">♪ {value.orig_name}</span>}
+          <button className="x" onClick={() => onChange(null)} aria-label="移除">×</button>
+        </div>
+      ) : (
+        <label className="ref-tile ref-add">
+          {busy ? "上传中…" : "＋\n选择文件"}
+          <input
+            ref={ref}
+            type="file"
+            accept={accept}
+            hidden
+            onChange={async (e) => {
+              const f = e.target.files?.[0];
+              if (!f) return;
+              setBusy(true);
+              try {
+                onChange(await libraryApi.upload(f));
+              } finally {
+                setBusy(false);
+                if (ref.current) ref.current.value = "";
+              }
+            }}
+          />
+        </label>
+      )}
+    </div>
+  );
+}
+
+export function VideoPage() {
+  const d = useVideoDraft();
+  const { data: wf } = useWorkflows();
+  const { data: status } = useStatus();
+  const { data: task } = useTask();
+  const { data: caps } = useEngineCaps();
+  const promptRef = useRef<HTMLTextAreaElement>(null);
+  const prompt = d.prompts[d.submode];
+  const { w, h, size } = videoSize(d.ratio, d.res);
+
+  const videoWorkflows = Object.entries(wf?.workflows ?? {}).filter(
+    ([, x]) => x.kind === "video" && ((x.defaults?.video_submode as string | undefined) ?? "standard") === d.submode,
+  );
+  const nVideoRefs = d.refs.filter((r) => r.media_type === "video").length;
+  const dits = (status?.models?.available_dit ?? []).filter((m) => m.role !== "image");
+
+  function insertTag(tag: string) {
+    const el = promptRef.current;
+    const pos = el?.selectionStart ?? prompt.length;
+    const before = prompt.slice(0, pos);
+    const sep = before && !before.endsWith(" ") ? " " : "";
+    d.setPrompt(`${before}${sep}${tag} ${prompt.slice(pos)}`);
+  }
+
+  const submit = useMutation({
+    mutationFn: () => {
+      const multi = d.submode === "multiref";
+      return taskApi.generateVideo({
+        prompt: prompt.trim(),
+        workflow: d.workflow,
+        checkpoint: d.checkpoint || "auto",
+        video_submode: d.submode,
+        ref_image: d.submode === "standard" ? d.refImage?.path ?? "" : "",
+        ref_items: multi ? d.refs.map((r) => r.path) : [],
+        ref_items_mp: multi ? d.refs.map((r) => r.mp) : [],
+        first_frame: d.submode === "fl2va" ? d.first?.path ?? "" : "",
+        last_frame: d.submode === "fl2va" ? d.last?.path ?? "" : "",
+        audio_file: d.audioMode === "custom_file" ? d.audioFile?.path ?? "" : "",
+        size,
+        seconds: d.seconds,
+        steps: d.steps,
+        audio_mode: d.audioMode,
+        seed: d.seed,
+        extra_args: d.extraArgs,
+      });
+    },
+  });
+
+  // 有图：AI 看图写提示词；没图：按草稿扩写（与旧版 aiAssistPrompt / polishPrompt 一致）
+  const aiWrite = useMutation({
+    mutationFn: async () => {
+      const apiMode = d.submode === "multiref" ? "video_multiref" : d.submode === "fl2va" ? "video_fl2va" : "video_standard";
+      let images: string[] = [];
+      let others: string[] = [];
+      let frameRole = "";
+      if (d.submode === "multiref") {
+        const tags = refTags(d.refs);
+        images = d.refs.filter((r) => r.media_type === "image").map((r) => r.path);
+        others = tags.filter((t) => !t.startsWith("<Picture"));
+      } else if (d.submode === "fl2va") {
+        images = [d.first?.path, d.last?.path].filter(Boolean) as string[];
+        if (images.length === 1) frameRole = d.first ? "first" : "last";
+      } else if (d.refImage) {
+        images = [d.refImage.path];
+      }
+      if (images.length) {
+        return llmApi.writePrompt({ mode: apiMode, images, other_refs: others, frame_role: frameRole, user_text: prompt });
+      }
+      if (!prompt.trim()) throw new Error("请先写一句简要想法，或上传参考图，再让 AI 写提示词");
+      return llmApi.polish({
+        mode: d.submode === "multiref" ? "video_multiref" : d.submode === "fl2va" ? "video_fl2va" : "video_base",
+        raw_text: prompt,
+        has_ref_image: d.refs.length > 0,
+      });
+    },
+    onSuccess: (r) => r.prompt && d.setPrompt(r.prompt),
+  });
+
+  const missing =
+    !prompt.trim()
+      ? "请填写视频描述"
+      : d.submode === "multiref" && !d.refs.length
+        ? "多参模式请至少添加 1 个参考素材"
+        : d.submode === "fl2va" && !d.first && !d.last
+          ? "首尾帧模式请上传首帧或尾帧"
+          : d.audioMode === "custom_file" && !d.audioFile
+            ? "请选择外部音频文件"
+            : "";
+  const canSubmit = !missing && !submit.isPending && !task?.running;
+
+  return (
+    <div className="gen-layout">
+      <div>
+        <Card step={1} title="选择生成方式">
+          <div className="seg wide">
+            {SUBMODES.map((m) => (
+              <button key={m.v} className={d.submode === m.v ? "active" : ""} onClick={() => d.set({ submode: m.v, workflow: "" })}>
+                {m.label}
+              </button>
+            ))}
+          </div>
+          <div className="muted" style={{ fontSize: 12.5, marginTop: 8 }}>
+            {SUBMODES.find((m) => m.v === d.submode)?.desc}
+          </div>
+
+          <div style={{ marginTop: 12 }}>
+            {d.submode === "standard" && (
+              <SlotUpload label="可选：驱动图（<Picture 1>）" value={d.refImage} accept="image/*" onChange={(v) => d.set({ refImage: v })} />
+            )}
+            {d.submode === "fl2va" && (
+              <div className="row" style={{ gap: 16, alignItems: "flex-start" }}>
+                <SlotUpload label="起始首帧图" value={d.first} accept="image/*" onChange={(v) => d.set({ first: v })} />
+                <SlotUpload label="结束尾帧图" value={d.last} accept="image/*" onChange={(v) => d.set({ last: v })} />
+              </div>
+            )}
+            {d.submode === "multiref" && <RefTray caps={caps} onInsert={insertTag} />}
+          </div>
+          {d.submode === "multiref" && caps && caps.notes.length > 0 && (
+            <div className="hint warn" style={{ marginTop: 10 }}>
+              {caps.notes.map((n) => (
+                <div key={n}>⚠ {n}</div>
+              ))}
+            </div>
+          )}
+        </Card>
+
+        <Card
+          step={2}
+          title="写动作、关系与声音 / 台词"
+          extra={
+            <button
+              className="btn sm"
+              disabled={!status?.llm_enabled || aiWrite.isPending}
+              title={status?.llm_enabled ? "有参考图时看图写完整提示词；没有时扩写草稿" : "先在 设置 → AI 识别 填写接口"}
+              onClick={() => aiWrite.mutate()}
+            >
+              🤖 {aiWrite.isPending ? "AI 写作中…" : "AI 写提示词"}
+            </button>
+          }
+        >
+          <div className="hint" style={{ marginBottom: 10 }}>
+            💡 正文请用英文（中文会被 H3 烧成画面字幕，提交时会被拦截）；台词原文写在 &lt;d&gt;[Chinese] …&lt;/d&gt; 里；用 || 切分镜。有参考素材时服务端会自动整理成 H3 六段结构。
+          </div>
+          <textarea
+            ref={promptRef}
+            className="prompt-box"
+            value={prompt}
+            placeholder={
+              d.submode === "multiref"
+                ? "说明每个素材的角色，例如：<Picture 1> performs the dance from <Video 1>, camera follows <Video 2> …"
+                : "例如：Medium shot, a girl in a white coat walks through snowy Tokyo streets at dusk, warm light …"
+            }
+            onChange={(e) => d.setPrompt(e.target.value)}
+          />
+          <div className="row" style={{ marginTop: 10, flexWrap: "wrap" }}>
+            {CHIPS.filter((c) => c.mode === d.submode || d.submode === "fl2va").map((c) => (
+              <button key={c.name} className="btn sm" onClick={() => d.setPrompt(c.text)}>
+                {c.name}
+              </button>
+            ))}
+            <button className="btn sm" onClick={() => d.setPrompt(prompt ? `${prompt.trimEnd()} || ` : "")}>➕ 切分镜 ||</button>
+          </div>
+          <ErrorBox error={aiWrite.error} />
+        </Card>
+
+        <Card step={3} title="画幅、分辨率与时长">
+          <div className="aspect-grid">
+            {RATIOS.map((a) => (
+              <button key={a.v} className={`aspect-opt ${d.ratio === a.v ? "active" : ""}`} onClick={() => d.set({ ratio: a.v })}>
+                <span className="aspect-shape" style={{ width: a.w, height: a.h }} />
+                {a.v}
+              </button>
+            ))}
+          </div>
+          <div className="seg" style={{ marginTop: 12 }}>
+            {RESOLUTIONS.map((r) => (
+              <button key={r} className={d.res === r ? "active" : ""} onClick={() => d.set({ res: r })}>
+                {r}p
+              </button>
+            ))}
+          </div>
+          <div className="row" style={{ marginTop: 12 }}>
+            <input
+              type="range"
+              min={3}
+              max={20}
+              value={d.seconds}
+              onChange={(e) => d.set({ seconds: Number(e.target.value) })}
+              style={{ flex: 1 }}
+              aria-label="时长"
+            />
+            <b style={{ minWidth: 48, textAlign: "right" }}>{d.seconds} 秒</b>
+          </div>
+          <div className="muted" style={{ fontSize: 12.5, marginTop: 6 }}>
+            当前：{d.ratio} · {d.res}p · {w}×{h} · {d.seconds} 秒
+          </div>
+        </Card>
+
+        <Card>
+          <div className="grid-2">
+            <div className="field">
+              <label>音轨</label>
+              <select value={d.audioMode} onChange={(e) => d.set({ audioMode: e.target.value as AudioMode })}>
+                {AUDIO_MODES.map((a) => (
+                  <option key={a.v} value={a.v}>
+                    {a.label}
+                  </option>
+                ))}
+              </select>
+              {d.audioMode === "forced" && d.submode === "multiref" && nVideoRefs === 0 && (
+                <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>没有参考视频时会自动改为 AI 生成音轨</div>
+              )}
+            </div>
+            <div className="field">
+              <label>方案（留空 = 自动匹配模型）</label>
+              <select value={d.workflow} onChange={(e) => d.set({ workflow: e.target.value })}>
+                <option value="">自动推荐（默认）</option>
+                {videoWorkflows.map(([k, x]) => (
+                  <option key={k} value={k}>
+                    {x.label || k}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+          {d.audioMode === "custom_file" && (
+            <div style={{ marginTop: 10 }}>
+              <SlotUpload label="外部配音 / 音乐（.mp3 / .wav / .m4a）" value={d.audioFile} accept="audio/*" onChange={(v) => d.set({ audioFile: v })} />
+            </div>
+          )}
+          <details className="adv" style={{ marginTop: 10 }}>
+            <summary>⚙️ 高级微调（步数 / 种子 / 附加参数）</summary>
+            <div className="grid-2" style={{ marginTop: 10 }}>
+              <div className="field">
+                <label>采样步数（0 = 自动）</label>
+                <input type="number" min={0} max={50} value={d.steps} onChange={(e) => d.set({ steps: Number(e.target.value) || 0 })} />
+              </div>
+              <div className="field">
+                <label>随机种子（-1 = 随机）</label>
+                <input type="number" value={d.seed} onChange={(e) => d.set({ seed: Number(e.target.value) })} />
+              </div>
+            </div>
+            <div className="field" style={{ marginTop: 10 }}>
+              <label>视频主模型</label>
+              <select value={d.checkpoint} onChange={(e) => d.set({ checkpoint: e.target.value })}>
+                <option value="auto">🤖 按当前玩法自动选最佳模型（默认）</option>
+                {dits.map((m) => (
+                  <option key={m.filename} value={m.filename}>
+                    {m.filename}
+                    {m.precision ? ` (${String(m.precision).toUpperCase()})` : ""}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="field" style={{ marginTop: 10 }}>
+              <label>附加 CLI 参数（可选）</label>
+              <input type="text" value={d.extraArgs} placeholder="如 --spark on" onChange={(e) => d.set({ extraArgs: e.target.value })} />
+            </div>
+            {caps && (
+              <div className="muted" style={{ fontSize: 12, marginTop: 8 }}>
+                引擎：tela {caps.version || "未知版本"}
+                {caps.abi ? ` · ABI v${caps.abi}` : ""} · 参考视频上限 {caps.max_ref_videos} 段
+              </div>
+            )}
+          </details>
+          <div style={{ marginTop: 14 }}>
+            <button className="btn primary block" disabled={!canSubmit} onClick={() => submit.mutate()} title={missing}>
+              🎬 {task?.running ? "已有任务在执行…" : submit.isPending ? "提交中…" : missing || "生成有声视频"}
+            </button>
+          </div>
+          <div style={{ marginTop: 10 }}>
+            <ErrorBox error={submit.error} />
+          </div>
+        </Card>
+      </div>
+      <div>
+        <LivePanel kind="video" />
+        <div style={{ marginTop: 16 }}>
+          <RecentWorks />
+        </div>
+      </div>
+    </div>
+  );
+}

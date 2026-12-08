@@ -205,6 +205,22 @@ export interface McpStatus {
   log_tail: string;
 }
 
+/** GET /api/engine/version */
+export interface EngineCapabilities {
+  ok: boolean;
+  source: "cli" | "version_file" | "unknown";
+  version: string;
+  abi: number | null;
+  multi_ref_video: boolean;
+  max_ref_videos: number;
+  max_ref_images: number;
+  per_video_megapixels: boolean;
+  codec_motion_fix: boolean;
+  codec_ref_lora_required: boolean;
+  spark: boolean;
+  notes: string[];
+}
+
 export interface LocalVersions {
   client: string;
   tela: string;

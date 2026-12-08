@@ -5,7 +5,16 @@
 
 > **并行开发维护约定（给所有参与开发的对话 / 协作者）**
 >
-> 1. 每完成一个功能或修复，**立即**在下方 `## [Unreleased]` 的对应分类追加一行，写明影响范围。
+> 1. 每完成一个功能或修复，**立即**在下方 `## [Unreleased]
+
+### Added
+- 视频生成页（React）：多参模式支持多段参考视频（≤16 段，tela ≥ 0.4.36），可上传 / 拖拽或 ↑↓ 排序 / 删除，每段可单独设送入分辨率（`--ref clip.mp4:0.23mp`），顺序即 `<Video N>` 编号
+- `VideoGenReq.ref_items_mp`（可选，与 `ref_items` 等长）；新接口 `GET /api/engine/version`（tela 版本 / ABI / 能力）
+- `engine/version.py`、`engine/refs.py`：按检测到的 tela 版本选择能力；假 tela 支持 0.4.x / 0.5.x 两种外观
+
+### Fixed
+- `--spark` 在 tela 0.5.x 上被误关（旧代码以为 0.5.0 移除了该参数，源码核实 0.4.37–0.5.8 都在）
+
 > 2. 同时提交规范 commit message：`feat:` 新功能 / `fix:` 修复 / `perf:` 性能 / `refactor:` 重构 / `docs:` 文档 / `chore:` 运维。
 > 3. 发版时把 `[Unreleased]` 的内容整体搬进新版本段、补日期与对比链接，然后清空 `[Unreleased]`。
 > 4. **改动事实以 `git log <上个tag>..HEAD --oneline` 为准**，对话日志只用于补充「为什么改」；不要靠翻对话来合并发布内容。

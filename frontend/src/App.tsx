@@ -6,6 +6,7 @@ import { LegacyNotice } from "@/features/legacy/LegacyNotice";
 import { LibraryPage } from "@/features/library/LibraryPage";
 import { QueuePage } from "@/features/queue/QueuePage";
 import { SettingsPage } from "@/features/settings/SettingsPage";
+import { VideoPage } from "@/features/video/VideoPage";
 
 const router = createBrowserRouter([
   {
@@ -14,7 +15,7 @@ const router = createBrowserRouter([
     children: [
       { index: true, element: <DashboardPage /> },
       { path: "image", element: <ImagePage /> },
-      { path: "video", element: <LegacyNotice title="🎬 视频生成" phase="Phase 3" anchor="video" /> },
+      { path: "video", element: <VideoPage /> },
       { path: "swap", element: <LegacyNotice title="🎭 视频换人" phase="Phase 3" anchor="swap" /> },
       { path: "queue", element: <QueuePage /> },
       { path: "library", element: <LibraryPage /> },

@@ -3,6 +3,7 @@ import { get, post, request } from "./client";
 import type {
   BatchListResponse,
   BatchState,
+  EngineCapabilities,
   ImageGenReq,
   LibraryPage,
   LocalVersions,
@@ -27,6 +28,11 @@ export const systemApi = {
   unloadModels: () => post<Ok>("/api/models/unload"),
   logsFull: () => get<{ lines: string[] }>("/api/logs/full"),
   openFolder: () => post<Ok>("/api/open-folder"),
+};
+
+export const engineApi = {
+  /** 本机 tela 版本 / ABI / 按版本区分的能力（多段参考视频上限等） */
+  version: (refresh = false) => get<EngineCapabilities>("/api/engine/version", refresh ? { refresh: true } : {}),
 };
 
 export const taskApi = {
@@ -73,6 +79,8 @@ export const settingsApi = {
 export const llmApi = {
   writePrompt: (req: { mode: string; images?: string[]; frame_role?: string; other_refs?: string[]; user_text?: string }) =>
     post<{ prompt: string }>("/api/ai-write-prompt", req),
+  polish: (req: { mode: string; raw_text: string; has_ref_image?: boolean }) =>
+    post<{ prompt: string }>("/api/polish-prompt", req),
   test: (req: { llm_api_base: string; llm_api_key: string; llm_model: string }) => post<Ok>("/api/llm/test", req),
 };
 
