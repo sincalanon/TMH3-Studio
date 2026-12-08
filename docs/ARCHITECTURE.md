@@ -110,6 +110,21 @@ TMH3-Studio/
 | 桌面壳 | 前端只依赖 `lib/shell.ts` 接口 | Electron 与 Tauri 可互换，前端代码不分叉 |
 | 过渡策略 | 未迁移页面 iframe 嵌入 `/legacy/` | 任何时刻功能都不缺，任务仍进同一队列 |
 
+## 3.1 tela 版本适配（2026-12-08 核实）
+
+对照 sfumato-ai/tela 源码：v0.4.37 → v0.5.1（以及到 v0.5.8）`render / refmod / serve / doctor / quantize` 五个子命令、
+`usage_text` 与 render 参数键集合**完全相同**。所谓「重组」是源码层面把 `native/apps/h3/main.cpp` 拆成
+`native/apps/tela/*.cpp`，以及 C ABI v3 → v4（只影响链接 libtela 的程序）。因此不维护两套命令行，而是：
+
+| 能力 | 版本 | 处理 |
+|---|---|---|
+| 多段参考视频 `--ref a.mp4 --ref b.mp4[:Xmp]`（≤16） | ≥ 0.4.36 | 低于则只用第 1 段并提示 |
+| 运动矢量 / rope mask 修复 | ≥ 0.5.1 | 多段视频在旧版上给出升级提示 |
+| `--ref-tokens codec` 需 CodecOPSD `:ref` LoRA | ≥ 0.5.2 | 换人页 use_codecopsd 已自动加 |
+| `--spark` | 全部 | 修正旧代码在 0.5.x 误关 |
+
+版本来源：`tela --version`（`sfumato tela X (abi vN)`）→ `bin/tela.version` 兜底；结果缓存，`/api/engine/version?refresh=true` 重测。
+
 ## 4. 桌面壳方案（Phase 5）
 
 **Tauri 2（首选）**：Rust 侧只做三件事——启动/守护 Python 后端进程（sidecar 方式运行 `bootstrap.ps1` 或打包好的嵌入式 Python）、等待 `/api/health` 就绪、加载 `http://127.0.0.1:17860`。窗口用原生标题栏（`decorations: true`），省掉自绘按钮。更新用 `tauri-plugin-updater` 替代旧版自写的 zip 替换逻辑。

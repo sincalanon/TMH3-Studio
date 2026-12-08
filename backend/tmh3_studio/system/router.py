@@ -154,3 +154,12 @@ async def api_logs_stream() -> StreamingResponse:
                 TASKS.subscribers.remove(q)
 
     return StreamingResponse(event_gen(), media_type="text/event-stream")
+
+
+@router.get("/api/engine/version")
+def api_engine_version(refresh: bool = False) -> dict[str, Any]:
+    """本机 tela 版本、C ABI 与按版本区分的能力（新增接口，不影响旧 /api/* 路径）。"""
+    from tmh3_studio.engine.version import capabilities, detect_tela_version
+
+    v = detect_tela_version(refresh=refresh)
+    return {"ok": True, "source": v.source, **capabilities(v).to_dict()}

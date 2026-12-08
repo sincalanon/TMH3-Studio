@@ -10,6 +10,7 @@ from typing import Any
 
 import requests
 from tmh3_studio.core.paths import ROOT_DIR, TELA_EXE
+from tmh3_studio.engine.version import detect_tela_version
 
 # ==================== 版本检查更新 ====================
 # 两类版本：客户端（本项目，含 Electron 壳）与 Tela 主程序（上游引擎）
@@ -52,47 +53,17 @@ def _github_token() -> str:
 
 
 def _detect_tela_version() -> str:
-    """本机 Tela 主程序版本：优先读版本文件，缺失时尝试 tela.exe --version 探测。
-
-    版本文件 bin/tela.version 随主程序分发；后台服务子进程输出不稳定，
-    以文件为准最可靠。升级 tela.exe 时同步更新该文件即可。
-    """
-    global _TELA_VERSION_CACHE
-    if _TELA_VERSION_CACHE:
-        return _TELA_VERSION_CACHE
-    version_file = ROOT_DIR / "bin" / "tela.version"
-    try:
-        if version_file.is_file():
-            v = version_file.read_text(encoding="utf-8", errors="replace").strip()
-            if v:
-                _TELA_VERSION_CACHE = v.lstrip("v")
-                return _TELA_VERSION_CACHE
-    except Exception:
-        pass
-    # 兜底探测（可能失败，不影响主流程）
-    try:
-        if TELA_EXE.is_file():
-            out = subprocess.run([str(TELA_EXE), "--version"], capture_output=True,
-                                 text=True, timeout=8, encoding="utf-8", errors="replace")
-            text = (out.stdout or "") + (out.stderr or "")
-            m = re.search(r"tela\s+(\d+\.\d+(?:\.\d+)?)", text, re.I)
-            if m:
-                _TELA_VERSION_CACHE = m.group(1)
-                return _TELA_VERSION_CACHE
-    except Exception:
-        pass
-    return ""
+    """本机 Tela 主程序版本（委托 engine.version：优先 tela --version，再读 bin/tela.version）。"""
+    return detect_tela_version().version
 
 
 def _spark_supported() -> bool:
-    """tela v0.5.0 起移除了 --spark 参数（ABI v4 大重构），旧版保留原行为。
+    """`--spark` 在 tela 0.4.37 / 0.5.1 / 0.5.8 中都仍然存在（plan/make.cpp 的 "spark" 选项）。
 
-    版本探测为空时按旧版处理，避免误伤默认安装（当前自带 0.4.37）。
+    旧版代码认为「0.5.0 起移除了 --spark」并在 0.5.x 上关闭稀疏注意力加速，经源码核实这是误判，
+    已改为始终可用。保留函数是为了兼容旧调用点。
     """
-    v = _detect_tela_version()
-    if not v:
-        return True
-    return _ver_tuple(v) < (0, 5, 0)
+    return True
 
 
 def _check_one_release(api_url: str, repo: str, local_ver: str,
@@ -125,8 +96,4 @@ def _check_one_release(api_url: str, repo: str, local_ver: str,
     return item
 
 
-# 主程序版本在模块加载（主线程）时探测一次并落盘，避免请求线程里子进程输出不稳定
-try:
-    _TELA_VERSION_CACHE = _detect_tela_version() or ""
-except Exception:
-    _TELA_VERSION_CACHE = ""
+

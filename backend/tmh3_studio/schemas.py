@@ -108,6 +108,7 @@ class VideoGenReq(BaseModel):
     video_submode: str = "standard"  # standard | multiref | fl2va
     ref_image: str = ""
     ref_items: list[str] = []  # Mixed multi-modal refs: images (<Picture N>), videos (<Video N>), audio (<Audio N>)
+    ref_items_mp: list[str] = []  # 与 ref_items 等长的可选分辨率（如 "0.23mp"），空串 = 自动；视频即 --ref clip.mp4:Xmp
     first_frame: str = ""
     last_frame: str = ""
     audio_file: str = ""  # Optional external soundtrack/voice file for --audio <path>

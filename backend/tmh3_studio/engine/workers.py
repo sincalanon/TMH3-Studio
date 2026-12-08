@@ -15,6 +15,8 @@ from tmh3_studio.library.media import probe_media_file
 from tmh3_studio.schemas import ImageGenReq, SwapGenReq, VideoGenReq
 from tmh3_studio.tasks.manager import TASKS
 from tmh3_studio.updates.service import _spark_supported
+from tmh3_studio.engine.refs import build_multiref
+from tmh3_studio.engine.version import capabilities as tela_capabilities
 
 def _worker_gen_image(req: ImageGenReq, cfg: dict[str, Any], vram_tier: float) -> dict[str, Any]:
     models_dir = cfg["models_dir"]
@@ -217,30 +219,18 @@ def _worker_gen_video(req: VideoGenReq, cfg: dict[str, Any], vram_tier: str) -> 
                     f"<Picture 1> is the exact opening frame at 0.00 seconds, transitioning smoothly until the final frame matches <Picture 2>: {prompt}"
                 )
     elif submode == "multiref":
-        items = [x.strip() for x in req.ref_items if x.strip()][:12]
-        if not items:
+        if not any(x.strip() for x in req.ref_items):
             raise RuntimeError("多参模式下请至少添加 1 个参考素材（图片/视频/音频）。")
-        img_count = sum(1 for x in items if not _is_video_path(x) and not _is_audio_path(x))
-        mp_cap = "0.92mp" if img_count <= 2 else "0.5mp"
-        for it in items:
-            if _is_video_path(it) or _is_audio_path(it):
-                cmd += ["--ref", it]
-            else:
-                cmd += ["--ref", f"{it}:{mp_cap}"]
+        caps = tela_capabilities()
+        plan = build_multiref(req.ref_items, req.ref_items_mp, caps)
+        for _w in plan.warnings:
+            TASKS.log("⚠ " + _w)
+        if plan.n_videos:
+            TASKS.log(f"参考视频 {plan.n_videos} 段（tela {caps.version or '未知版本'}，ABI v{caps.abi or '?'}）："
+                      + "、".join(t for t in plan.tags if t.startswith("<Video")))
+        cmd += plan.args
         if "<Picture" not in prompt and "<Video" not in prompt and "<Audio" not in prompt:
-            tags: list[str] = []
-            p_idx, v_idx, a_idx = 0, 0, 0
-            for it in items:
-                if _is_video_path(it):
-                    v_idx += 1
-                    tags.append(f"<Video {v_idx}>")
-                elif _is_audio_path(it):
-                    a_idx += 1
-                    tags.append(f"<Audio {a_idx}>")
-                else:
-                    p_idx += 1
-                    tags.append(f"<Picture {p_idx}>")
-            prompt = f"Using multimodal references ({', '.join(tags)}): {prompt}"
+            prompt = f"Using multimodal references ({', '.join(plan.tags)}): {prompt}"
     else:
         if req.ref_image.strip():
             if "<Picture 1>" not in prompt:
