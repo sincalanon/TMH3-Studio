@@ -8,6 +8,8 @@ import type { UploadResponse } from "@/api/types";
 
 export type VideoSubmode = "standard" | "multiref" | "fl2va";
 export type AudioMode = "generate" | "forced" | "custom_file" | "none";
+/** 采样加速：auto = 按 LoRA 自动；anyflow2 = NVIDIA AnyFlow 2.0 四步（tela ≥ 0.5.6） */
+export type Accel = "auto" | "anyflow2";
 
 /** 多参素材：上传结果 + 该素材送入模型的分辨率（"" = 自动；视频即 --ref clip.mp4:Xmp） */
 export interface RefItem extends UploadResponse {
@@ -28,6 +30,7 @@ interface VideoDraft {
   audioMode: AudioMode;
   workflow: string;
   checkpoint: string; // "auto" = 按玩法自动选模型
+  accel: Accel;
   seed: number;
   steps: number;
   extraArgs: string;
@@ -51,6 +54,7 @@ const initial = {
   audioMode: "generate" as AudioMode,
   workflow: "",
   checkpoint: "auto",
+  accel: "auto" as Accel,
   seed: -1,
   steps: 0,
   extraArgs: "",

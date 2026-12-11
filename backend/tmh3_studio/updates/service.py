@@ -10,7 +10,7 @@ from typing import Any
 
 import requests
 from tmh3_studio.core.paths import ROOT_DIR, TELA_EXE
-from tmh3_studio.engine.version import detect_tela_version
+from tmh3_studio.engine.version import RECOMMENDED_TELA, detect_tela_version
 
 # ==================== 版本检查更新 ====================
 # 两类版本：客户端（本项目，含 Electron 壳）与 Tela 主程序（上游引擎）
@@ -97,3 +97,21 @@ def _check_one_release(api_url: str, repo: str, local_ver: str,
 
 
 
+
+
+def _annotate_tela_recommended(item: dict[str, Any]) -> dict[str, Any]:
+    """在 tela 检查结果上标注推荐版本（RECOMMENDED_TELA）。
+
+    推荐版本 ≠ 最新版本：latest 可能更新但未经 TMH3-Studio 验证；低于推荐版本时给出升级理由。
+    """
+    item["recommended"] = RECOMMENDED_TELA
+    cur = item.get("current") or ""
+    below = (not cur) or _ver_tuple(cur) < _ver_tuple(RECOMMENDED_TELA)
+    item["below_recommended"] = below
+    if below:
+        why = "修复 0.5.9 起 32GB 内存电脑每次出片多等 20–30 秒加载的问题"
+        item["message"] = f"建议升级到推荐版本 v{RECOMMENDED_TELA}（{why}）" + (
+            f"；最新为 v{item['latest']}" if item.get("latest") and item["latest"] != RECOMMENDED_TELA else "")
+        if item.get("status") == "latest":
+            item["status"] = "update"
+    return item

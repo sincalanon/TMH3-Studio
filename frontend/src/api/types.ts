@@ -218,12 +218,22 @@ export interface EngineCapabilities {
   codec_motion_fix: boolean;
   codec_ref_lora_required: boolean;
   spark: boolean;
+  /** TMH3-Studio 推荐的 tela 版本（当前 0.5.18） */
+  recommended: string;
+  upgrade_recommended: boolean;
+  /** tela ≥ 0.5.6：NVIDIA AnyFlow 2.0 四步加速 */
+  anyflow2: boolean;
+  /** 0.5.9 ≤ v < 0.5.18：32GB 内存主机每次出片多等 20–30 秒加载 */
+  text_spill_regression: boolean;
+  /** 0.5.16 / 0.5.17：INT4 主模型 :branch LoRA 可能崩溃 */
+  branch_lora_crash: boolean;
   notes: string[];
 }
 
 export interface LocalVersions {
   client: string;
   tela: string;
+  tela_recommended?: string;
 }
 
 /** /api/logs/stream 的 SSE 事件 */

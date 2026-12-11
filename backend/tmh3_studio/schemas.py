@@ -119,6 +119,7 @@ class VideoGenReq(BaseModel):
     seed: int = -1
     engine: dict = {}  # 引擎参数覆盖（来自工作流预设）
     extra_args: str = ""
+    accel: str = "auto"  # auto = 按 LoRA 自动 | anyflow2 = NVIDIA AnyFlow 2.0 四步加速（tela ≥ 0.5.6）
 
 
 class SwapGenReq(BaseModel):

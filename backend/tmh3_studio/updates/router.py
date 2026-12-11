@@ -6,6 +6,8 @@ import time
 from typing import Any
 
 from tmh3_studio.updates.service import CLIENT_VERSION, TELA_API, TELA_REPO, UPDATE_API, UPDATE_REPO, _UPDATE_CACHE, _UPDATE_TTL, _check_one_release, _detect_tela_version, _github_token
+from tmh3_studio.engine.version import RECOMMENDED_TELA
+from tmh3_studio.updates.service import _annotate_tela_recommended
 from fastapi import APIRouter
 
 router = APIRouter()
@@ -16,6 +18,7 @@ def api_local_versions():
     return {
         "client": CLIENT_VERSION,
         "tela": _detect_tela_version() or "",
+        "tela_recommended": RECOMMENDED_TELA,
     }
 
 
@@ -37,7 +40,7 @@ def api_check_update(force: bool = False) -> dict[str, Any]:
         headers["Authorization"] = f"Bearer {gh_tok}"
 
     client = _check_one_release(UPDATE_API, UPDATE_REPO, CLIENT_VERSION, headers)
-    tela = _check_one_release(TELA_API, TELA_REPO, _detect_tela_version(), headers)
+    tela = _annotate_tela_recommended(_check_one_release(TELA_API, TELA_REPO, _detect_tela_version(), headers))
 
     result: dict[str, Any] = {
         "client": client,

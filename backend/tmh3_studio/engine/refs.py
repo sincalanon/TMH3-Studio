@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 import re
 
 from tmh3_studio.engine.swap_prompt import _is_audio_path, _is_video_path
-from tmh3_studio.engine.version import TelaCapabilities
+from tmh3_studio.engine.version import RECOMMENDED_TELA, TelaCapabilities
 
 _MP_RE = re.compile(r"^\d+(?:\.\d+)?mp$", re.I)
 
@@ -71,10 +71,10 @@ def build_multiref(items: list[str], mps: list[str] | None, caps: TelaCapabiliti
     if plan.dropped:
         if not caps.multi_ref_video and any(_is_video_path(p) for p in plan.dropped):
             plan.warnings.append(
-                f"当前 tela {caps.version or '(未知版本)'} 不支持多段参考视频，已只使用第 1 段；升级到 ≥ 0.4.36（推荐 0.5.1+）可用全部视频"
+                f"当前 tela {caps.version or '(未知版本)'} 不支持多段参考视频，已只使用第 1 段；升级到 ≥ 0.4.36（推荐 {RECOMMENDED_TELA}）可用全部视频"
             )
         else:
             plan.warnings.append(f"参考素材超出上限，已忽略 {len(plan.dropped)} 个")
     if plan.n_videos >= 2 and not caps.codec_motion_fix:
-        plan.warnings.append("多段参考视频在 tela < 0.5.1 上存在运动矢量 / rope mask 错位问题，建议升级")
+        plan.warnings.append(f"多段参考视频在 tela < 0.5.1 上存在运动矢量 / rope mask 错位问题，建议升级到 {RECOMMENDED_TELA}")
     return plan

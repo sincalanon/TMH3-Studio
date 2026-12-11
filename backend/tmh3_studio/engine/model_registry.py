@@ -193,6 +193,30 @@ MODEL_CATALOG: list[dict[str, Any]] = [
         "hf_path": "loras/pika_h3_flex_ref2va_v1_bf16.safetensors",
     },
     {
+        "id": "lora_anyflow2_ref2va_4step",
+        "name": "AnyFlow 2.0 四步加速 LoRA（参考/图生）",
+        "category": "loras",
+        "filename": "anyflow2_h3_ref2va_33b_4step_bf16.safetensors",
+        "size_gb": 2.78,
+        "required_for": [],
+        "badge": "可选加速 · tela ≥ 0.5.6",
+        "desc": "NVIDIA AnyFlow 2.0 四步蒸馏（Apache-2.0），视频页选「AnyFlow 2.0 四步」时用于单图 / 多参出片。",
+        "hf_repo": "sfumato-ai/AnyFlow2-H3-safetensors",
+        "hf_path": "anyflow2_h3_ref2va_33b_4step_bf16.safetensors",
+    },
+    {
+        "id": "lora_anyflow2_t2va_4step",
+        "name": "AnyFlow 2.0 四步加速 LoRA（文生/首尾帧）",
+        "category": "loras",
+        "filename": "anyflow2_h3_t2va_33b_4step_bf16.safetensors",
+        "size_gb": 2.78,
+        "required_for": [],
+        "badge": "可选加速 · tela ≥ 0.5.6",
+        "desc": "NVIDIA AnyFlow 2.0 四步蒸馏（Apache-2.0），视频页选「AnyFlow 2.0 四步」时用于纯文生与首尾帧出片。",
+        "hf_repo": "sfumato-ai/AnyFlow2-H3-safetensors",
+        "hf_path": "anyflow2_h3_t2va_33b_4step_bf16.safetensors",
+    },
+    {
         "id": "lora_pika_fl2va_6step",
         "name": "Pika Flex 6 步纯文生视频加速 LoRA",
         "category": "loras",
@@ -304,7 +328,7 @@ def inspect_h3_lora_header(file_path: Path) -> dict[str, Any]:
             return res
         if "codecopsd" in name_low:
             res["role"] = "codecopsd"
-        elif "fl2v" in name_low:
+        elif "fl2v" in name_low or "t2va" in name_low:
             res["role"] = "fl2va"
         elif "ref2v" in name_low:
             res["role"] = "ref2va"

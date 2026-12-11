@@ -5,16 +5,7 @@
 
 > **并行开发维护约定（给所有参与开发的对话 / 协作者）**
 >
-> 1. 每完成一个功能或修复，**立即**在下方 `## [Unreleased]
-
-### Added
-- 视频生成页（React）：多参模式支持多段参考视频（≤16 段，tela ≥ 0.4.36），可上传 / 拖拽或 ↑↓ 排序 / 删除，每段可单独设送入分辨率（`--ref clip.mp4:0.23mp`），顺序即 `<Video N>` 编号
-- `VideoGenReq.ref_items_mp`（可选，与 `ref_items` 等长）；新接口 `GET /api/engine/version`（tela 版本 / ABI / 能力）
-- `engine/version.py`、`engine/refs.py`：按检测到的 tela 版本选择能力；假 tela 支持 0.4.x / 0.5.x 两种外观
-
-### Fixed
-- `--spark` 在 tela 0.5.x 上被误关（旧代码以为 0.5.0 移除了该参数，源码核实 0.4.37–0.5.8 都在）
-
+> 1. 每完成一个功能或修复，**立即**在下方 `## [Unreleased]` 的对应分类追加一行，写明影响范围。
 > 2. 同时提交规范 commit message：`feat:` 新功能 / `fix:` 修复 / `perf:` 性能 / `refactor:` 重构 / `docs:` 文档 / `chore:` 运维。
 > 3. 发版时把 `[Unreleased]` 的内容整体搬进新版本段、补日期与对比链接，然后清空 `[Unreleased]`。
 > 4. **改动事实以 `git log <上个tag>..HEAD --oneline` 为准**，对话日志只用于补充「为什么改」；不要靠翻对话来合并发布内容。
@@ -22,18 +13,30 @@
 
 ---
 
+## [Unreleased]
+
+> 新改动追加在这里（按 Added / Changed / Fixed / Removed 分类，每条一行）。
+
+### Added
+- 视频生成页（React）：多参模式支持多段参考视频（≤16 段，tela ≥ 0.4.36），可上传 / 拖拽或 ↑↓ 排序 / 删除，每段可单独设送入分辨率（`--ref clip.mp4:0.23mp`），顺序即 `<Video N>` 编号
+- `VideoGenReq.ref_items_mp`（可选，与 `ref_items` 等长）；新接口 `GET /api/engine/version`（tela 版本 / ABI / 能力）
+- `engine/version.py`、`engine/refs.py`：按检测到的 tela 版本选择能力；假 tela 支持 0.4.x / 0.5.x 两种外观
+- 视频页「采样加速」可选项：⚡ NVIDIA AnyFlow 2.0 四步（tela ≥ 0.5.6）。纯文生 / 首尾帧用 t2va LoRA，单图 / 多参用 ref2va LoRA；自动 euler · cfg 1.0 · shift 12/3 · 4 步（可改 6 / 8 步）；INT8/BF16 主模型 `:fold`，INT4/NVFP4 主模型 `:branch`。`VideoGenReq.accel`（`auto` | `anyflow2`），MCP `tela_generate_video` 同步新增可选 `accel`
+- 模型管家新增两个可选 LoRA：`anyflow2_h3_ref2va_33b_4step_bf16` / `anyflow2_h3_t2va_33b_4step_bf16`（各约 2.8 GB，Apache-2.0，HF `sfumato-ai/AnyFlow2-H3-safetensors`）
+
+### Changed
+- 推荐 tela 版本设为 **0.5.18**（`engine/version.py` 的 `RECOMMENDED_TELA`）：修复 0.5.9 起 32GB 内存电脑每次出片多等 20–30 秒加载文本编码器（tela #190），以及 0.5.16/0.5.17 INT4 主模型 `:branch` LoRA 崩溃（#187）。`/api/engine/version` 新增 `recommended` / `upgrade_recommended` / `anyflow2` / `text_spill_regression` / `branch_lora_crash`；`/api/check-update` 的 tela 项新增 `recommended` / `below_recommended`；`/api/local-versions` 新增 `tela_recommended`
+
+### Fixed
+- `--spark` 在 tela 0.5.x 上被误关（旧代码以为 0.5.0 移除了该参数，源码核实 0.4.37–0.5.8 都在）
+- CHANGELOG 的 `[Unreleased]` 段曾被误插进维护约定引用块，已复位
+
 ## [2.0.0-alpha.1] - 2026-12-07
 
 - 项目更名：Tela-MinimaxH3-Studio → **TMH3-Studio**；Python 包 `tela_studio` → `tmh3_studio`；环境变量改为 `TMH3_STUDIO_*`（仍兼容 `TELA_STUDIO_ROOT`）
 - 新品牌：应用图标（金橙光纤播放键）、README 横幅、界面主色改为品牌金橙
 - 后端拆分为模块化 FastAPI 包；前端用 TypeScript + React + Vite 重写（图片生成 / 队列 / 作品库 / 设置已迁移）
 - 所有 `/api/*` 路径与 MCP 工具名（`tela_*`）保持不变
-
-## [Unreleased]
-
-> 新改动追加在这里（按 Added / Changed / Fixed / Removed 分类，每条一行）。
-
----
 
 ## [1.2.0] - 2026-12-07
 

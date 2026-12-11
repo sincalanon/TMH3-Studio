@@ -32,6 +32,11 @@ const RATIOS: { v: string; w: number; h: number }[] = [
   { v: "21:9", w: 38, h: 16 },
 ];
 const RESOLUTIONS = [360, 480, 720, 840, 960, 1080];
+const ANYFLOW2_FILES = {
+  ref2va: "anyflow2_h3_ref2va_33b_4step_bf16.safetensors",
+  t2va: "anyflow2_h3_t2va_33b_4step_bf16.safetensors",
+} as const;
+
 const AUDIO_MODES: { v: AudioMode; label: string }[] = [
   { v: "generate", label: "AI 同步生成 32kHz 立体声" },
   { v: "forced", label: "继承参考视频原声（多参含视频时）" },
@@ -113,6 +118,12 @@ export function VideoPage() {
   );
   const nVideoRefs = d.refs.filter((r) => r.media_type === "video").length;
   const dits = (status?.models?.available_dit ?? []).filter((m) => m.role !== "image");
+  // AnyFlow 2.0：纯文生 / 首尾帧用 t2va LoRA，单图驱动 / 多参用 ref2va LoRA（与后端 engine/accel.py 一致）
+  const isPureT2v = d.submode === "standard" && !d.refImage;
+  const anyflowFile = d.submode === "fl2va" || isPureT2v ? ANYFLOW2_FILES.t2va : ANYFLOW2_FILES.ref2va;
+  const anyflowInstalled = (status?.models?.available_loras ?? []).some((m) => m.filename === anyflowFile);
+  const anyflowSupported = caps?.anyflow2 ?? false;
+  const accel = anyflowSupported ? (d.accel ?? "auto") : "auto";
 
   function insertTag(tag: string) {
     const el = promptRef.current;
@@ -139,6 +150,7 @@ export function VideoPage() {
         size,
         seconds: d.seconds,
         steps: d.steps,
+        accel,
         audio_mode: d.audioMode,
         seed: d.seed,
         extra_args: d.extraArgs,
@@ -185,7 +197,9 @@ export function VideoPage() {
           ? "首尾帧模式请上传首帧或尾帧"
           : d.audioMode === "custom_file" && !d.audioFile
             ? "请选择外部音频文件"
-            : "";
+            : accel === "anyflow2" && !anyflowInstalled
+              ? "AnyFlow 加速需先在模型管家下载对应 LoRA"
+              : "";
   const canSubmit = !missing && !submit.isPending && !task?.running;
 
   return (
@@ -323,6 +337,31 @@ export function VideoPage() {
               </select>
             </div>
           </div>
+          <div className="field" style={{ marginTop: 10 }}>
+            <label>采样加速</label>
+            <div className="seg wide">
+              <button className={accel === "auto" ? "active" : ""} onClick={() => d.set({ accel: "auto" })}>
+                默认（按 LoRA 自动）
+              </button>
+              <button
+                className={accel === "anyflow2" ? "active" : ""}
+                disabled={!anyflowSupported}
+                title={anyflowSupported ? "" : `需要 tela ≥ 0.5.6，推荐 ${caps?.recommended ?? "0.5.18"}`}
+                onClick={() => d.set({ accel: "anyflow2" })}
+              >
+                ⚡ AnyFlow 2.0 四步
+              </button>
+            </div>
+            <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>
+              {!anyflowSupported
+                ? `当前 tela ${caps?.version || "未知版本"} 不支持，需 ≥ 0.5.6（推荐 ${caps?.recommended ?? "0.5.18"}）`
+                : accel === "anyflow2"
+                  ? anyflowInstalled
+                    ? `NVIDIA AnyFlow 2.0：euler · cfg 1.0 · 默认 4 步（高级里可改 6 / 8 步），会替换方案里的加速 LoRA`
+                    : `未找到 ${anyflowFile}，请在『模型管家』下载「AnyFlow 2.0 四步加速 LoRA」（约 2.8 GB）`
+                  : "可选：NVIDIA AnyFlow 2.0 四步蒸馏，步数更少、出片更快"}
+            </div>
+          </div>
           {d.audioMode === "custom_file" && (
             <div style={{ marginTop: 10 }}>
               <SlotUpload label="外部配音 / 音乐（.mp3 / .wav / .m4a）" value={d.audioFile} accept="audio/*" onChange={(v) => d.set({ audioFile: v })} />
@@ -332,7 +371,7 @@ export function VideoPage() {
             <summary>⚙️ 高级微调（步数 / 种子 / 附加参数）</summary>
             <div className="grid-2" style={{ marginTop: 10 }}>
               <div className="field">
-                <label>采样步数（0 = 自动）</label>
+                <label>{accel === "anyflow2" ? "采样步数（AnyFlow：0 = 4 步，可选 6 / 8）" : "采样步数（0 = 自动）"}</label>
                 <input type="number" min={0} max={50} value={d.steps} onChange={(e) => d.set({ steps: Number(e.target.value) || 0 })} />
               </div>
               <div className="field">
@@ -359,7 +398,13 @@ export function VideoPage() {
             {caps && (
               <div className="muted" style={{ fontSize: 12, marginTop: 8 }}>
                 引擎：tela {caps.version || "未知版本"}
-                {caps.abi ? ` · ABI v${caps.abi}` : ""} · 参考视频上限 {caps.max_ref_videos} 段
+                {caps.abi ? ` · ABI v${caps.abi}` : ""} · 参考视频上限 {caps.max_ref_videos} 段 · 推荐 {caps.recommended}
+                {caps.upgrade_recommended && (
+                  <div className="hint warn" style={{ marginTop: 6 }}>
+                    ⚠ 建议升级到 tela {caps.recommended}
+                    {caps.text_spill_regression ? "：修复 32GB 内存电脑每次出片多等 20–30 秒加载" : ""}
+                  </div>
+                )}
               </div>
             )}
           </details>

@@ -118,6 +118,20 @@ def _worker_gen_video(req: VideoGenReq, cfg: dict[str, Any], vram_tier: str) -> 
     vram_gb = float(vram_tier) if isinstance(vram_tier, (int, float)) else 0.0
     policy = cfg.get("vram_policy", "auto")
 
+    req_loras = getattr(req, "loras", None)
+    req_engine = getattr(req, "engine", None)
+    req_steps = req.steps
+    if (getattr(req, "accel", "auto") or "auto") == "anyflow2":
+        from tmh3_studio.engine.accel import plan_anyflow2
+        from tmh3_studio.engine.version import capabilities
+
+        acc = plan_anyflow2(models_dir, effective_ckpt, prefer_role, capabilities(),
+                            steps=req.steps, engine=req_engine)
+        req_loras, req_engine, req_steps = acc.loras, acc.engine, 0
+        TASKS.log(f"⚡ AnyFlow 2.0 加速：{acc.lora_file}（{acc.loras[0]['mode']}）· euler · cfg 1.0 · shift 12/3 · {acc.engine['steps']} 步")
+        for _w in acc.warnings:
+            TASKS.log("⚠ " + _w)
+
     cmd = [
         str(TELA_EXE),
         "render",
@@ -125,8 +139,8 @@ def _worker_gen_video(req: VideoGenReq, cfg: dict[str, Any], vram_tier: str) -> 
         models_dir,
         "--checkpoint",
         effective_ckpt,
-        *select_quant_and_lora_flags(effective_ckpt, effective_lora, vram_gb, policy, steps=req.steps, is_video=True,
-                                     loras=getattr(req, "loras", None), engine=getattr(req, "engine", None)),
+        *select_quant_and_lora_flags(effective_ckpt, effective_lora, vram_gb, policy, steps=req_steps, is_video=True,
+                                     loras=req_loras, engine=req_engine),
         "--size",
         req.size,
         "--frames",

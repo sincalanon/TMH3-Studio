@@ -9,7 +9,17 @@
 - v0.5.1 修复：codec 运动矢量读取错误、rope mask 未对齐（影响 Ref2VA 参考视频 / codec ref-tokens）。
 - v0.5.2 起：`--ref-tokens codec` 需要 CodecOPSD 的 :ref LoRA（换人页 use_codecopsd 已自动加）。
 - 多段参考视频（repeatable `--ref <video>[:Xmp]`，最多 16 段 <Video 1..K>）自 v0.4.36 起支持。
-- `--spark` 在 0.4.37 / 0.5.1 / 0.5.8 均存在（旧代码误以为 0.5.0 移除，已纠正）。
+- `--spark` 在 0.4.37 / 0.5.1 / 0.5.8 / 0.5.18 均存在（旧代码误以为 0.5.0 移除，已纠正）。
+
+2026-12-11 补充（对照 v0.5.6 / v0.5.9 / v0.5.16–v0.5.19 源码与 issue 核实）：
+- v0.5.6 起：NVIDIA AnyFlow 2.0 四步加速 LoRA（Ref2VA / T2VA 各一个，Apache-2.0，
+  sfumato-ai/AnyFlow2-H3-safetensors），自动 euler / cfg=1.0 / shift=12/3 / 4 步，可选 6、8 步。
+- v0.5.9 起（#159 NVMe 溢出）：32 GB 内存主机上 NVFP4-AWQ 文本编码器每次出片都被重新打包并
+  写到 NVMe 溢出，加载从 10–21 s 变成 37–47 s（issue #190）；v0.5.18（#192）修复。
+- v0.5.16 / v0.5.17：只作用于 50 个 DiT block 的 `:branch` LoRA 会整数除零崩溃（issue #187），
+  v0.5.18 修复。INT4 主模型上 LoRA 走 :branch，因此受影响。
+- v0.5.18 的 render CLI 与 0.5.1 兼容：参数键只增不减（--ref 新增可选 `:w<spec>` 窗口范围），
+  参考素材扩展名白名单不变，--first-frame / --last-frame / --spark / --preview / --crf 均在。
 
 所以适配策略是「按检测到的版本选择能力」，而不是两套命令行。
 """
@@ -25,6 +35,8 @@ from tmh3_studio.core.paths import ROOT_DIR, TELA_EXE
 
 MAX_REF_VIDEOS = 16  # tela 文档：一次 Ref2VA 最多 16 段参考视频
 MAX_REF_IMAGES = 12  # 沿用旧版界面上限（<Picture 1..12>）
+RECOMMENDED_TELA = "0.5.18"  # 推荐版本：修复 0.5.9 起 32GB 内存主机每次出片多 20–30 s 加载（#190）与 :branch LoRA 崩溃（#187）
+ANYFLOW2_MIN_TELA = "0.5.6"
 
 _VERSION_RE = re.compile(r"tela\s+v?(\d+\.\d+(?:\.\d+)?)(?:\s*\(abi\s*v?(\d+)\))?", re.I)
 
@@ -67,6 +79,11 @@ class TelaCapabilities:
     codec_motion_fix: bool  # v0.5.1 修复运动矢量 / rope mask
     codec_ref_lora_required: bool  # v0.5.2+ codec ref-tokens 需要 :ref LoRA
     spark: bool
+    recommended: str = RECOMMENDED_TELA
+    upgrade_recommended: bool = False  # 当前版本 < 推荐版本（或未知）
+    anyflow2: bool = False  # v0.5.6+ AnyFlow 2.0 四步加速
+    text_spill_regression: bool = False  # 0.5.9 ≤ v < 0.5.18：32GB 主机文本编码器反复溢出到 NVMe
+    branch_lora_crash: bool = False  # 0.5.16 / 0.5.17：仅 block 的 :branch LoRA 崩溃
     notes: list[str] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
@@ -125,6 +142,14 @@ def capabilities(v: TelaVersion | None = None) -> TelaCapabilities:
         notes.append("当前 tela 不支持多段参考视频（需 ≥ 0.4.36），只会使用第 1 段")
     if multi and not v.at_least("0.5.1"):
         notes.append("建议升级到 tela ≥ 0.5.1：修复了参考视频运动矢量与 rope mask 错位")
+    cur = v.tuple if v.known else (0, 4, 37)
+    spill = (0, 5, 9) <= cur < (0, 5, 18)
+    branch_crash = (0, 5, 16) <= cur < (0, 5, 18)
+    if spill:
+        notes.append(f"tela {v.version} 在 32GB 内存的电脑上每次出片会多等 20–30 秒加载文本编码器（0.5.9 起的回归），升级到 {RECOMMENDED_TELA} 可修复")
+    if branch_crash:
+        notes.append(f"tela {v.version} 在 INT4 主模型上叠加 LoRA（:branch）可能直接崩溃，升级到 {RECOMMENDED_TELA} 可修复")
+    upgrade = cur < ver_tuple(RECOMMENDED_TELA)
     return TelaCapabilities(
         version=v.version,
         abi=v.abi,
@@ -135,6 +160,11 @@ def capabilities(v: TelaVersion | None = None) -> TelaCapabilities:
         codec_motion_fix=v.at_least("0.5.1"),
         codec_ref_lora_required=v.at_least("0.5.2"),
         spark=True,
+        recommended=RECOMMENDED_TELA,
+        upgrade_recommended=upgrade,
+        anyflow2=v.at_least(ANYFLOW2_MIN_TELA),
+        text_spill_regression=spill,
+        branch_lora_crash=branch_crash,
         notes=notes,
     )
 

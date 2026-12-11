@@ -1547,6 +1547,11 @@ export interface components {
              * @default
              */
             extra_args: string;
+            /**
+             * Accel
+             * @default auto
+             */
+            accel: string;
         };
         /** WorkflowDeleteReq */
         WorkflowDeleteReq: {

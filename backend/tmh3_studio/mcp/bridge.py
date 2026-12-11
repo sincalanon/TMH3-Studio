@@ -308,7 +308,7 @@ IMAGE_KEYS = ["checkpoint", "lora", "prompt", "aspect", "megapixels", "ref_image
               "ref_images", "steps", "seed", "extra_args"]
 VIDEO_KEYS = ["checkpoint", "lora", "prompt", "video_submode", "ref_image", "ref_items",
               "first_frame", "last_frame", "audio_file", "size", "seconds", "steps",
-              "audio_mode", "seed", "extra_args"]
+              "audio_mode", "seed", "extra_args", "accel"]
 SWAP_KEYS = ["checkpoint", "lora", "use_codecopsd", "role_image", "extra_ref_images",
              "guide_video", "role_desc", "target_desc", "custom_prompt", "char_type",
              "prompt_style", "is_turnaround", "keep_bg", "blur_mode", "guide_mp",
@@ -751,6 +751,7 @@ TOOLS = [
                 "audio_mode": {"type": "string", "description": "音频模式，默认 generate"},
                 "checkpoint": {"type": "string"}, "lora": {"type": "string"},
                 "steps": {"type": "integer"}, "seed": {"type": "integer"}, "extra_args": {"type": "string"},
+                "accel": {"type": "string", "enum": ["auto", "anyflow2"], "description": "采样加速：auto（默认）或 anyflow2 = NVIDIA AnyFlow 2.0 四步（需 tela ≥ 0.5.6 且已下载对应 LoRA）"},
             },
             "required": ["prompt"],
         },
