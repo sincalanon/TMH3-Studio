@@ -12,6 +12,7 @@ import type {
   SettingsReq,
   StatusResponse,
   SwapGenReq,
+  SwapPromptPreviewReq,
   TaskState,
   UploadResponse,
   VideoGenReq,
@@ -41,6 +42,8 @@ export const taskApi = {
   generateImage: (req: ImageGenReq) => post<Ok>("/api/generate/image", req),
   generateVideo: (req: VideoGenReq) => post<Ok>("/api/generate/video", req),
   generateSwap: (req: SwapGenReq) => post<Ok>("/api/generate/swap", req),
+  /** 换人页最终提示词预览（与提交时服务端拼的一致） */
+  previewSwapPrompt: (req: SwapPromptPreviewReq) => post<{ ok: boolean; prompt: string }>("/api/swap/preview-prompt", req),
 };
 
 export const batchApi = {
@@ -82,6 +85,17 @@ export const llmApi = {
   polish: (req: { mode: string; raw_text: string; has_ref_image?: boolean }) =>
     post<{ prompt: string }>("/api/polish-prompt", req),
   test: (req: { llm_api_base: string; llm_api_key: string; llm_model: string }) => post<Ok>("/api/llm/test", req),
+  /** 换人页 AI 识别：传角色图 → role_desc / char_type / is_turnaround；传原视频 → target_desc / shot_note */
+  analyzeMedia: (req: { role_image?: string; guide_video?: string }) =>
+    post<{
+      ok: boolean;
+      role_desc?: string;
+      char_type?: string;
+      is_turnaround?: boolean;
+      crop_warning?: string;
+      target_desc?: string;
+      shot_note?: string;
+    }>("/api/analyze-media", req),
 };
 
 export const mcpApi = {

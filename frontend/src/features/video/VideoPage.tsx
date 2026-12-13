@@ -4,14 +4,13 @@
  * 画幅 8 种、分辨率 360p–1080p、时长 3–20 秒、音轨四种模式；服务端负责 H3 六段整理与字幕防烧录。
  */
 import { useMutation } from "@tanstack/react-query";
-import { useRef, useState } from "react";
-import { mediaUrl } from "@/api/client";
-import { libraryApi, llmApi, taskApi } from "@/api/endpoints";
-import type { UploadResponse } from "@/api/types";
+import { useRef } from "react";
+import { llmApi, taskApi } from "@/api/endpoints";
 import { LivePanel } from "@/components/LivePanel";
 import { RecentWorks } from "@/components/RecentWorks";
 import { Card } from "@/components/ui/Card";
 import { ErrorBox } from "@/components/ui/ErrorBox";
+import { SlotUpload } from "@/components/ui/SlotUpload";
 import { useEngineCaps, useStatus, useTask, useWorkflows } from "@/hooks/queries";
 import { type AudioMode, refTags, type VideoSubmode, useVideoDraft, videoSize } from "@/stores/videoDraft";
 import { RefTray } from "./RefTray";
@@ -60,48 +59,6 @@ const CHIPS: { name: string; mode: VideoSubmode; text: string }[] = [
     text: "Aerial wide shot: a swordsman in white stands alone on a snowy mountain peak, cloak flapping, howling wind || Sudden cut to an extreme close-up of his eyes snapping open as he draws his sword, crisp metallic ring.",
   },
 ];
-
-function SlotUpload({ label, value, accept, onChange }: {
-  label: string;
-  value: UploadResponse | null;
-  accept: string;
-  onChange: (v: UploadResponse | null) => void;
-}) {
-  const ref = useRef<HTMLInputElement>(null);
-  const [busy, setBusy] = useState(false);
-  return (
-    <div className="slot">
-      <div className="muted" style={{ fontSize: 12.5, marginBottom: 6 }}>{label}</div>
-      {value ? (
-        <div className="ref-tile">
-          {value.media_type === "image" ? <img src={mediaUrl(value.url)} alt="" /> : <span className="ref-audio">♪ {value.orig_name}</span>}
-          <button className="x" onClick={() => onChange(null)} aria-label="移除">×</button>
-        </div>
-      ) : (
-        <label className="ref-tile ref-add">
-          {busy ? "上传中…" : "＋\n选择文件"}
-          <input
-            ref={ref}
-            type="file"
-            accept={accept}
-            hidden
-            onChange={async (e) => {
-              const f = e.target.files?.[0];
-              if (!f) return;
-              setBusy(true);
-              try {
-                onChange(await libraryApi.upload(f));
-              } finally {
-                setBusy(false);
-                if (ref.current) ref.current.value = "";
-              }
-            }}
-          />
-        </label>
-      )}
-    </div>
-  );
-}
 
 export function VideoPage() {
   const d = useVideoDraft();
@@ -355,7 +312,7 @@ export function VideoPage() {
               <button
                 className={accel === "anyflow2" ? "active" : ""}
                 disabled={!anyflowSupported}
-                title={anyflowSupported ? "" : `需要 tela ≥ 0.5.6，推荐 ${caps?.recommended ?? "0.5.18"}`}
+                title={anyflowSupported ? "" : `需要 tela ≥ 0.5.6，推荐 ${caps?.recommended ?? "0.5.20"}`}
                 onClick={() => d.set({ accel: "anyflow2" })}
               >
                 ⚡ AnyFlow 2.0 四步
@@ -363,7 +320,7 @@ export function VideoPage() {
             </div>
             <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>
               {!anyflowSupported
-                ? `当前 tela ${caps?.version || "未知版本"} 不支持，需 ≥ 0.5.6（推荐 ${caps?.recommended ?? "0.5.18"}）`
+                ? `当前 tela ${caps?.version || "未知版本"} 不支持，需 ≥ 0.5.6（推荐 ${caps?.recommended ?? "0.5.20"}）`
                 : accel === "anyflow2"
                   ? anyflowInstalled
                     ? `NVIDIA AnyFlow 2.0：euler · cfg 1.0 · 默认 4 步（高级里可改 6 / 8 步），会替换方案里的加速 LoRA`

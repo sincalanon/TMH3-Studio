@@ -29,8 +29,8 @@
   - ✅ 推荐 tela 0.5.18 + 视频页参数兼容核对（0.5.18 CLI 与 0.5.1 兼容）；⚡ AnyFlow 2.0 四步加速可选项（tela ≥ 0.5.6）（2026-12-11）
 - ✅ tela 版本适配：`engine/version.py` 探测版本 + ABI，按版本给能力表；0.4.x / 0.5.x 同一套 CLI；新增 `GET /api/engine/version`（2026-12-08）
   - ✅ 推荐 tela 改为 0.5.20；🔍 RelayVSR 2× / 4× 可选超分（2026-12-13）
-- ⬜ 视频换人（角色/原视频、风格、三视图、试片/全长、音轨、AI 识别角色）
-  - 两种模式一起接：Ref2VA 换人（现有链路）+ **Viggle Remake**（`--preset viggle-remake`，换未打码原视频、不串发型和衣服；需单独的 viggle_remake_swap 主模型 21 GB INT8 / 11.78 GB INT4）
+- ✅ 视频换人（角色/原视频、风格、三视图、试片/全长、音轨、AI 识别角色、提示词预览、原片对比）（2026-12-13）
+  - ✅ 两种模式：Ref2VA 换人（原链路）+ **Viggle Remake**（`--preset viggle-remake`，换未打码原视频、不串发型和衣服；需单独的 viggle_remake_swap 主模型 21 GB INT8 / 11.78 GB INT4）
 - ⬜ 图像编辑子模式、`@` 素材提及
 - ⬜ 表单草稿同步到 `/api/ui-state`
 

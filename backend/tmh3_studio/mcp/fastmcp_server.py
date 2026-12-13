@@ -204,9 +204,10 @@ def tela_swap_video(
     keep_bg: bool = True,
     size: str = "auto",
     steps: int = 0,
+    swap_engine: str = "ref2va",
     wait_seconds: int = WAIT_DEFAULT,
 ) -> Dict[str, Any]:
-    """视频换人并等待完成。role_image 是角色参考图绝对路径，guide_video 是原视频绝对路径，role_desc 描述要换成的角色，target_desc 描述要替换掉谁。char_type 可选 realistic/cartoon_3d/anime。"""
+    """视频换人并等待完成。role_image 是角色参考图绝对路径，guide_video 是原视频绝对路径，role_desc 描述要换成的角色，target_desc 描述要替换掉谁。char_type 可选 realistic/cartoon_3d/anime。swap_engine 可选 ref2va（默认）/ viggle（Viggle Remake，原视频不用打码）。"""
     payload = {
         "role_image": role_image,
         "guide_video": guide_video,
@@ -218,6 +219,7 @@ def tela_swap_video(
         "keep_bg": keep_bg,
         "size": size,
         "steps": steps,
+        "swap_engine": swap_engine,
     }
     return _start(payload, "/api/generate/swap", wait_seconds)
 

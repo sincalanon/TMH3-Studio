@@ -17,12 +17,12 @@ import json
 import mimetypes
 import os
 import shutil
-import sys
 import time
 import traceback
 import urllib.parse
 import urllib.request
 import uuid
+from typing import Any
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 SERVER_NAME = "tmh3-studio-mcp-bridge"
@@ -312,7 +312,8 @@ VIDEO_KEYS = ["checkpoint", "lora", "prompt", "video_submode", "ref_image", "ref
 SWAP_KEYS = ["checkpoint", "lora", "use_codecopsd", "role_image", "extra_ref_images",
              "guide_video", "role_desc", "target_desc", "custom_prompt", "char_type",
              "prompt_style", "is_turnaround", "keep_bg", "blur_mode", "guide_mp",
-             "duration_mode", "start_sec", "size", "steps", "audio_mode", "seed", "extra_args"]
+             "duration_mode", "start_sec", "size", "steps", "audio_mode", "seed", "extra_args",
+             "swap_engine", "pin_frame", "viggle_mp"]
 
 
 def t_generate_image(args):
@@ -776,6 +777,9 @@ TOOLS = [
                 "checkpoint": {"type": "string"}, "lora": {"type": "string"},
                 "use_codecopsd": {"type": "boolean"}, "steps": {"type": "integer"},
                 "seed": {"type": "integer"}, "extra_args": {"type": "string"},
+                "swap_engine": {"type": "string", "enum": ["ref2va", "viggle"], "description": "换人模式：ref2va（默认）或 viggle = Viggle Remake（原视频不用打码、不串发型衣服，需已下载 Viggle 换人模型）"},
+                "pin_frame": {"type": "integer", "description": "仅 viggle：角色图是从原视频第几帧改画的（锁定为关键帧），-1 不锁"},
+                "viggle_mp": {"type": "string", "description": "仅 viggle：输出精细度，空 = 0.38MP，0.57 = 更清晰更慢"},
             },
             "required": ["role_image", "guide_video", "role_desc"],
         },

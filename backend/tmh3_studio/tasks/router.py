@@ -11,7 +11,7 @@ from fastapi import HTTPException, Request
 from tmh3_studio.core.config import load_config
 from tmh3_studio.engine.doctor import run_tela_doctor
 from tmh3_studio.engine.workers import _worker_gen_image, _worker_gen_swap, _worker_gen_video
-from tmh3_studio.schemas import BatchSubmitReq, ImageGenReq, SwapGenReq, VideoGenReq
+from tmh3_studio.schemas import BatchSubmitReq, ImageGenReq, SwapGenReq, SwapPromptPreviewReq, VideoGenReq
 from tmh3_studio.tasks.manager import TASKS
 from tmh3_studio.tasks.materials import _missing_material_paths, _req_material_paths
 from tmh3_studio.tasks.runner import _batch_job_kind, _batch_public_state, _request_source
@@ -225,6 +225,28 @@ def api_batch_item_delete(req: dict[str, Any] | None = None) -> dict[str, Any]:
     )
 
 
+@router.post("/api/swap/preview-prompt")
+def api_swap_preview_prompt(req: SwapPromptPreviewReq) -> dict[str, Any]:
+    """按当前表单拼出提交时会用的提示词（不访问模型、不排队）。"""
+    from tmh3_studio.engine.swap_prompt import _build_swap_prompt
+    from tmh3_studio.engine.viggle import VIGGLE_MAX_PICTURES, build_viggle_prompt
+
+    if (req.swap_engine or "").lower() == "viggle":
+        prompt = build_viggle_prompt(
+            role_desc=req.role_desc, target_desc=req.target_desc, char_type=req.char_type,
+            is_turnaround=req.is_turnaround, keep_bg=req.keep_bg, has_audio=req.audio_mode != "none",
+            extra_count=max(0, min(req.extra_count, VIGGLE_MAX_PICTURES - 1)), pin_frame=req.pin_frame,
+        )
+    else:
+        prompt = _build_swap_prompt(
+            role_desc=req.role_desc, target_desc=req.target_desc, char_type=req.char_type,
+            prompt_style=req.prompt_style, is_turnaround=req.is_turnaround, keep_bg=req.keep_bg,
+            blur_mode=req.blur_mode, keep_audio=req.audio_mode in ("auto", "forced"),
+            extra_count=max(0, min(req.extra_count, 6)),
+        )
+    return {"ok": True, "prompt": prompt}
+
+
 @router.post("/api/generate/swap")
 def api_gen_swap(req: SwapGenReq, request: Request) -> dict[str, Any]:
     source = _request_source(request)
@@ -234,6 +256,8 @@ def api_gen_swap(req: SwapGenReq, request: Request) -> dict[str, Any]:
         raise HTTPException(status_code=400, detail="请先配置模型目录")
     doc = run_tela_doctor(cfg["models_dir"])
     label = "极速换人 (5秒试片)" if req.duration_mode == "preview_5s" else "极速换人 (一镜到底全长)"
+    if (req.swap_engine or "").lower() == "viggle":
+        label = "Viggle 换人 (5秒试片)" if req.duration_mode == "preview_5s" else "Viggle 换人 (全长)"
     refs = [x for x in [req.role_image, req.guide_video] if x]
     queue_entry = {
         "label": label, "kind": "video", "source": source,

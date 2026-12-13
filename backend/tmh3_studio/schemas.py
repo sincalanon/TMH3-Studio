@@ -124,6 +124,9 @@ class VideoGenReq(BaseModel):
 
 
 class SwapGenReq(BaseModel):
+    swap_engine: str = "ref2va"  # ref2va = H3 Ref2VA 换人（默认，原有链路）| viggle = Viggle Remake（原视频不用打码）
+    pin_frame: int = -1  # Viggle：角色图是从原视频第几帧改画的（>=0 时作为关键帧 --pins 锁定），-1 = 不锁
+    viggle_mp: str = ""  # Viggle 输出精细度："" = 预设 0.38MP | "0.57" 更清晰更慢
     workflow: str = ""  # 工作流预设名
     checkpoint: str = "auto"
     lora: str = "auto"
@@ -149,6 +152,21 @@ class SwapGenReq(BaseModel):
     seed: int = 1489
     engine: dict = {}  # 引擎参数覆盖（来自工作流预设）
     extra_args: str = ""
+
+
+class SwapPromptPreviewReq(BaseModel):
+    """换人页「最终提示词」预览：与提交时服务端拼出来的完全一致（复用 engine.swap_prompt / engine.viggle）。"""
+    swap_engine: str = "ref2va"
+    role_desc: str = ""
+    target_desc: str = ""
+    char_type: str = "realistic"
+    prompt_style: str = "concise"
+    is_turnaround: bool = False
+    keep_bg: bool = True
+    blur_mode: str = "none"
+    audio_mode: str = "auto"
+    extra_count: int = 0
+    pin_frame: int = -1
 
 
 class UiStateReq(BaseModel):

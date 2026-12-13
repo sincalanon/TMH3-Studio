@@ -161,7 +161,7 @@ def api_analyze_media(req: AnalyzeMediaReq) -> dict[str, Any]:
     try:
         parsed = _parse_llm_json(raw_text)
     except Exception as exc:
-        raise HTTPException(status_code=502, detail=f"模型返回的内容不是有效 JSON，请重试或更换视觉模型。") from exc
+        raise HTTPException(status_code=502, detail="模型返回的内容不是有效 JSON，请重试或更换视觉模型。") from exc
 
     if has_role:
         char_type = str(parsed.get("char_type") or "").strip().lower()

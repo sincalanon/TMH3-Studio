@@ -123,6 +123,7 @@ TMH3-Studio/
 | AnyFlow 2.0 四步加速 | ≥ 0.5.6 | 视频页「采样加速」可选；不用 `--preset`（它钉死主模型），按官方 preset 参数拼命令 |
 | 32GB 主机文本编码器反复溢出（#190） | 0.5.9 – 0.5.17 受影响 | 提示升级到推荐版 |
 | `:branch` LoRA 崩溃（#187） | 0.5.16 – 0.5.17 受影响 | INT4 主模型叠 LoRA 时提示升级 |
+| Viggle Remake `--preset viggle-remake` | ≥ 0.4.37（预设一直在） | 换人页 Viggle 模式；`engine/viggle.py`；参考顺序 [原视频, 图…]，1–4 张图，不传 --frames |
 | RelayVSR 超分 `--upscaler relayvsr` | 2× ≥ 0.5.19，4× ≥ 0.5.20 | 视频页「超分」可选；`engine/upscale.py` 先查 DiT + Flash VAE 再提交 |
 | 中文 Windows Win32 1113（#262） | < 0.5.20 受影响 | Windows 上提示升级 |
 | **推荐版本** | **0.5.20** | `RECOMMENDED_TELA`；render 参数相对 0.5.1 / 0.5.18 只增不减，扩展名白名单不变 |

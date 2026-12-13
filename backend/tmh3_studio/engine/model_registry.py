@@ -217,6 +217,34 @@ MODEL_CATALOG: list[dict[str, Any]] = [
         "hf_path": "anyflow2_h3_t2va_33b_4step_bf16.safetensors",
     },
     {
+        "id": "viggle_remake_swap_int8",
+        "name": "Viggle Remake 换人模型 INT8",
+        "category": "diffusion_models",
+        "filename": "viggle_remake_swap_pruned_int8_convrot.safetensors",
+        "size_gb": 20.97,
+        "required_for": [],
+        "badge": "换人页 Viggle 模式 · 24 GB 显存",
+        "desc": "视频换人「Viggle Remake」模式的主模型：换未打码的原视频，不串发型和衣服。Viggle 官方权重，许可见 Viggle/Viggle-Remake。",
+        "ms_repo": "Viggle/Viggle-Remake",
+        "ms_path": "int8/viggle_remake_swap_pruned_int8_convrot.safetensors",
+        "hf_repo": "Viggle/Viggle-Remake",
+        "hf_path": "int8/viggle_remake_swap_pruned_int8_convrot.safetensors",
+    },
+    {
+        "id": "viggle_remake_swap_int4",
+        "name": "Viggle Remake 换人模型 INT4（低显存）",
+        "category": "diffusion_models",
+        "filename": "viggle-remake-swap-int4.safetensors",
+        "size_gb": 11.78,
+        "required_for": [],
+        "badge": "换人页 Viggle 模式 · 小显存",
+        "desc": "sfumato 校准的 W4A8 版，比 INT8 省约 9 GB 显存，所有 30/40/50 系可用。",
+        "ms_repo": "",
+        "ms_path": "",
+        "hf_repo": "sfumato-ai/Viggle-Remake-INT4",
+        "hf_path": "dit/viggle-remake-swap-int4.safetensors",
+    },
+    {
         "id": "upscaler_relayvsr_x2",
         "name": "RelayVSR 2× 超分模型",
         "category": "upscale_models",
@@ -476,7 +504,8 @@ def scan_models_directory(models_dir: Path | None) -> dict[str, Any]:
         "available_dit": [],
         "incompatible_dit": [],
         "available_loras": [],
-        "available_upscales": [],  # RelayVSR 档位（"x2"/"x4"），DiT 与 Flash VAE 都在才算
+        "available_upscales": [],
+        "available_viggle": [],  # Viggle Remake 换人主模型（不混进普通 H3 主模型列表）  # RelayVSR 档位（"x2"/"x4"），DiT 与 Flash VAE 都在才算
         "ready_for_image": False,
         "ready_for_video": False,
         "ready_for_swap": False,
@@ -518,10 +547,18 @@ def scan_models_directory(models_dir: Path | None) -> dict[str, Any]:
         for p in sorted(dit_dir.glob("*.safetensors")):
             if p.stat().st_size < 10 * 1024 * 1024:
                 continue
+            name_low = p.name.lower()
+            if "viggle" in name_low:
+                if "swap" in name_low:
+                    result["available_viggle"].append({
+                        "filename": p.name,
+                        "size_gb": round(p.stat().st_size / (1024**3), 2),
+                        "precision": "int4" if "int4" in name_low else ("nvfp4" if "nvfp4" in name_low else "int8"),
+                    })
+                continue  # Viggle 权重只能配 --preset viggle-remake，别让视频页 / Ref2VA 自动选到
             h = inspect_safetensors_header(p)
             if not h.get("is_h3_family", False):
                 continue
-            name_low = p.name.lower()
             if "ref2va" in name_low or "singularity" in name_low:
                 role = "ref2va"
             elif "fl2va" in name_low:
@@ -582,4 +619,5 @@ def scan_models_directory(models_dir: Path | None) -> dict[str, Any]:
     result["ready_for_image"] = qwen_ok and img_vae_ok and has_any_dit
     result["ready_for_video"] = qwen_ok and vid_vae_ok and cat_map.get("audio_vae_fp32", False) and has_any_dit
     result["ready_for_swap"] = qwen_ok and vid_vae_ok and cat_map.get("audio_vae_fp32", False) and has_ref2va_dit
+    result["ready_for_viggle"] = qwen_ok and vid_vae_ok and cat_map.get("audio_vae_fp32", False) and bool(result["available_viggle"])
     return result

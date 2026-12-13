@@ -17,6 +17,14 @@ from tmh3_studio.tasks.manager import TASKS
 from tmh3_studio.updates.service import _spark_supported
 from tmh3_studio.engine.refs import build_multiref
 from tmh3_studio.engine.version import capabilities as tela_capabilities
+from tmh3_studio.engine.viggle import (
+    VIGGLE_MAX_PICTURES,
+    VIGGLE_MAX_SECONDS,
+    build_viggle_prompt,
+    pick_viggle_checkpoint,
+    viggle_quant_flags,
+    viggle_render_args,
+)
 
 def _worker_gen_image(req: ImageGenReq, cfg: dict[str, Any], vram_tier: float) -> dict[str, Any]:
     models_dir = cfg["models_dir"]
@@ -282,6 +290,7 @@ def _worker_gen_swap(req: SwapGenReq, cfg: dict[str, Any], vram_tier: str) -> di
     if not ffmpeg:
         raise RuntimeError("未检测到 FFmpeg，请先在顶部『环境与模型管理』点击一键安装 FFmpeg。")
 
+    viggle = (getattr(req, "swap_engine", "ref2va") or "ref2va").lower() == "viggle"
     role_p = Path(req.role_image.strip())
     guide_p = Path(req.guide_video.strip())
     if not role_p.is_file():
@@ -296,7 +305,7 @@ def _worker_gen_swap(req: SwapGenReq, cfg: dict[str, Any], vram_tier: str) -> di
     target_size = f"{tw}x{th}"
 
     ts = datetime.datetime.now().strftime("%m%d_%H%M%S")
-    stem = f"swap_{ts}_{'5s' if req.duration_mode == 'preview_5s' else 'full'}"
+    stem = f"swap_{ts}_{'viggle_' if viggle else ''}{'5s' if req.duration_mode == 'preview_5s' else 'full'}"
     out_path = OUTPUT_DIR / "swaps" / f"{stem}.mp4"
     orig_ref_path = OUTPUT_DIR / "swaps" / f"{stem}_orig_ref.mp4"
     guide_input_path = OUTPUT_DIR / "cache" / f"{stem}_guide_in.mp4"
@@ -308,6 +317,11 @@ def _worker_gen_swap(req: SwapGenReq, cfg: dict[str, Any], vram_tier: str) -> di
         if meta["duration"] > 0 and start_s >= meta["duration"]:
             start_s = 0.0
         time_args = ["-ss", f"{start_s:.2f}", "-t", "5.1"]
+    elif viggle and meta["duration"] > VIGGLE_MAX_SECONDS:
+        time_args = ["-t", f"{VIGGLE_MAX_SECONDS:.1f}"]
+        TASKS.log(f"ℹ️ Viggle Remake 单次最长约 {VIGGLE_MAX_SECONDS} 秒（官方 226 帧），原视频 {meta['duration']:.1f} 秒，只取前 {VIGGLE_MAX_SECONDS} 秒。")
+    if viggle and req.blur_mode != "none":
+        TASKS.log("ℹ️ Viggle Remake 直接换未打码的原视频，已忽略柔化设置。")
 
     TASKS.log("第 1/2 步：正在使用 FFmpeg 对齐原视频帧率并执行防原脸残留预处理...")
     # Clean unblurred comparison clip (same exact cut & 24fps so side-by-side player stays frame-locked!)
@@ -332,7 +346,9 @@ def _worker_gen_swap(req: SwapGenReq, cfg: dict[str, Any], vram_tier: str) -> di
         str(orig_ref_path),
     ])
 
-    if req.blur_mode == "full_body":
+    if viggle:
+        vf = f"scale={tw}:{th}"
+    elif req.blur_mode == "full_body":
         vf = f"split[main][tmp];[tmp]crop=iw*0.68:ih*0.76:iw*0.16:ih*0.10,avgblur=22[blur];[main][blur]overlay=W*0.16:H*0.10,scale={tw}:{th}"
     elif req.blur_mode == "head_only":
         vf = f"split[main][tmp];[tmp]crop=iw*0.56:ih*0.42:iw*0.22:ih*0.08,avgblur=26[blur];[main][blur]overlay=W*0.22:H*0.08,scale={tw}:{th}"
@@ -362,8 +378,12 @@ def _worker_gen_swap(req: SwapGenReq, cfg: dict[str, Any], vram_tier: str) -> di
     if rc_ff != 0 or not guide_input_path.is_file():
         raise RuntimeError("FFmpeg 预处理原视频失败。")
 
-    # Smart audio stream check so silent videos never crash --audio forced
     in_meta = probe_media_file(guide_input_path)
+    if viggle:
+        return _run_viggle_swap(req, cfg, vram_tier, models_dir, role_p, guide_input_path, in_meta,
+                                out_path, orig_ref_path)
+
+    # Smart audio stream check so silent videos never crash --audio forced
     if req.audio_mode in ("auto", "forced"):
         if in_meta["has_audio"]:
             final_audio = "forced"
@@ -453,4 +473,84 @@ def _worker_gen_swap(req: SwapGenReq, cfg: dict[str, Any], vram_tier: str) -> di
         "url": f"/outputs/swaps/{out_path.name}",
         "orig_url": f"/outputs/swaps/{orig_ref_path.name}" if orig_ref_path.is_file() else "",
         "name": out_path.name,
+    }
+
+
+def _run_viggle_swap(req: SwapGenReq, cfg: dict[str, Any], vram_tier: Any, models_dir: str, role_p: Path,
+                     guide_input_path: Path, in_meta: dict[str, Any], out_path: Path,
+                     orig_ref_path: Path) -> dict[str, Any]:
+    """Viggle Remake 换人：--preset viggle-remake，参考顺序 [原视频, 角色图…]，不加 LoRA / 窗口参数。"""
+    vram_gb = float(vram_tier) if isinstance(vram_tier, (int, float)) else 0.0
+    ckpt = pick_viggle_checkpoint(models_dir, req.checkpoint, vram_gb)
+    has_audio = bool(in_meta.get("has_audio"))
+    if req.audio_mode == "generate":
+        TASKS.log("ℹ️ Viggle Remake 只继承原视频声音、不生成新音轨，已按『保留原声』处理。")
+    if not has_audio and req.audio_mode != "none":
+        TASKS.log("提示：原视频不含音轨，Viggle Remake 成片将是静音。")
+
+    extras = [Path(p.strip()) for p in req.extra_ref_images if p.strip() and Path(p.strip()).is_file()]
+    extras = extras[: VIGGLE_MAX_PICTURES - 1]
+    pin = int(req.pin_frame) if req.pin_frame is not None else -1
+    n_frames = int(round(float(in_meta.get("duration") or 0) * 24))
+    if pin >= 0 and n_frames and pin >= n_frames:
+        raise RuntimeError(f"锁定帧号 {pin} 超出了本次原视频片段的帧数（约 {n_frames} 帧，24 fps）。")
+
+    custom_prompt = _unwrap_nested_swap_prompt(req.custom_prompt).strip()
+    if custom_prompt:
+        final_prompt = custom_prompt
+    elif _is_complete_prompt(req.role_desc):
+        final_prompt = req.role_desc.strip()
+    else:
+        final_prompt = build_viggle_prompt(
+            role_desc=req.role_desc,
+            target_desc=req.target_desc,
+            char_type=req.char_type,
+            is_turnaround=req.is_turnaround,
+            keep_bg=req.keep_bg,
+            has_audio=has_audio and req.audio_mode != "none",
+            extra_count=len(extras),
+            pin_frame=pin,
+        )
+    if not final_prompt.lstrip().lower().startswith("subject_definitions:"):
+        TASKS.log("⚠ Viggle Remake 官方只验证过 H3 六段式提示词，自由格式效果可能不稳定。")
+
+    size = ""
+    if req.size and req.size != "auto":
+        size = req.size
+    elif (req.viggle_mp or "").strip():
+        size = f"{req.viggle_mp.strip()}mp"
+
+    cmd = [
+        str(TELA_EXE),
+        "render",
+        "--preset",
+        "viggle-remake",
+        "--models",
+        models_dir,
+        "--checkpoint",
+        ckpt,
+        *viggle_quant_flags(ckpt),
+        *viggle_render_args(guide=guide_input_path, pictures=[role_p, *extras], pin_frame=pin, size=size,
+                            audio_mode=req.audio_mode),
+        "--seed",
+        str(req.seed),
+    ]
+    if req.steps and req.steps != 6:
+        TASKS.log("ℹ️ Viggle Remake 固定 6 步（官方 knots），已忽略自定义步数。")
+    cmd += parse_extra_cli_args(req.extra_args)
+    pfile = _write_utf8_prompt_file("swap", final_prompt)
+    if "--preview" not in cmd:
+        cmd += ["--preview", "on"]
+    cmd += ["--prompt", f"@{pfile}", "-o", str(out_path)]
+
+    TASKS.log(f"第 2/2 步：启动 Viggle Remake 换人（{ckpt}，{'锁定第 ' + str(pin) + ' 帧' if pin >= 0 else '不锁关键帧'}）...")
+    rc = TASKS.run_cmd(cmd, env={"TELA_PREVIEW_PROTO": "ansi", "NO_COLOR": ""}, capture_tela_hud=True)
+    if rc != 0 or not out_path.is_file():
+        raise RuntimeError(f"Viggle 换人渲染失败：{TASKS.last_tela_error() or '请点击上方完整日志查看详情'}")
+    return {
+        "kind": "swap",
+        "url": f"/outputs/swaps/{out_path.name}",
+        "orig_url": f"/outputs/swaps/{orig_ref_path.name}" if orig_ref_path.is_file() else "",
+        "name": out_path.name,
+        "engine": "viggle",
     }

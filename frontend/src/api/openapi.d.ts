@@ -328,6 +328,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/swap/preview-prompt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Api Swap Preview Prompt
+         * @description 按当前表单拼出提交时会用的提示词（不访问模型、不排队）。
+         */
+        post: operations["api_swap_preview_prompt_api_swap_preview_prompt_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/generate/swap": {
         parameters: {
             query?: never;
@@ -1305,6 +1325,21 @@ export interface components {
         /** SwapGenReq */
         SwapGenReq: {
             /**
+             * Swap Engine
+             * @default ref2va
+             */
+            swap_engine: string;
+            /**
+             * Pin Frame
+             * @default -1
+             */
+            pin_frame: number;
+            /**
+             * Viggle Mp
+             * @default
+             */
+            viggle_mp: string;
+            /**
              * Workflow
              * @default
              */
@@ -1422,6 +1457,67 @@ export interface components {
              * @default
              */
             extra_args: string;
+        };
+        /**
+         * SwapPromptPreviewReq
+         * @description 换人页「最终提示词」预览：与提交时服务端拼出来的完全一致（复用 engine.swap_prompt / engine.viggle）。
+         */
+        SwapPromptPreviewReq: {
+            /**
+             * Swap Engine
+             * @default ref2va
+             */
+            swap_engine: string;
+            /**
+             * Role Desc
+             * @default
+             */
+            role_desc: string;
+            /**
+             * Target Desc
+             * @default
+             */
+            target_desc: string;
+            /**
+             * Char Type
+             * @default realistic
+             */
+            char_type: string;
+            /**
+             * Prompt Style
+             * @default concise
+             */
+            prompt_style: string;
+            /**
+             * Is Turnaround
+             * @default false
+             */
+            is_turnaround: boolean;
+            /**
+             * Keep Bg
+             * @default true
+             */
+            keep_bg: boolean;
+            /**
+             * Blur Mode
+             * @default none
+             */
+            blur_mode: string;
+            /**
+             * Audio Mode
+             * @default auto
+             */
+            audio_mode: string;
+            /**
+             * Extra Count
+             * @default 0
+             */
+            extra_count: number;
+            /**
+             * Pin Frame
+             * @default -1
+             */
+            pin_frame: number;
         };
         /** UiStateReq */
         UiStateReq: {
@@ -2082,6 +2178,41 @@ export interface operations {
                 "application/json": {
                     [key: string]: unknown;
                 } | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    api_swap_preview_prompt_api_swap_preview_prompt_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SwapPromptPreviewReq"];
             };
         };
         responses: {

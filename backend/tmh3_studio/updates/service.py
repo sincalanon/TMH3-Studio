@@ -5,11 +5,9 @@ from __future__ import annotations
 import os
 from pathlib import Path
 import re
-import subprocess
 from typing import Any
 
 import requests
-from tmh3_studio.core.paths import ROOT_DIR, TELA_EXE
 from tmh3_studio.engine.version import RECOMMENDED_TELA, detect_tela_version
 
 # ==================== 版本检查更新 ====================

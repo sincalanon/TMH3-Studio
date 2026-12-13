@@ -10,6 +10,8 @@ type Loose<T> = Partial<T>;
 export type ImageGenReq = Loose<S["ImageGenReq"]> & { prompt: string };
 export type VideoGenReq = Loose<S["VideoGenReq"]> & { prompt: string };
 export type SwapGenReq = Loose<S["SwapGenReq"]> & Pick<S["SwapGenReq"], "role_image" | "guide_video" | "role_desc">;
+export type SwapPromptPreviewReq = Loose<S["SwapPromptPreviewReq"]>;
+export type SwapEngine = "ref2va" | "viggle";
 export type SettingsReq = S["SettingsReq"];
 export type LoraSpec = S["LoraSpec"];
 
@@ -29,6 +31,10 @@ export interface GenResult {
   steps?: string | number;
   lora?: string;
   duration?: number;
+  /** 换人：同一片段、同帧率的原视频，用于左右对比 */
+  orig_url?: string;
+  /** 换人：ref2va | viggle */
+  engine?: string;
 }
 
 export interface TaskState {
@@ -88,6 +94,10 @@ export interface StatusResponse {
     available_loras?: ModelEntry[];
     /** 已装齐（DiT + Flash VAE）的 RelayVSR 档位 */
     available_upscales?: ("x2" | "x4")[];
+    /** Viggle Remake 换人主模型（不在 available_dit 里） */
+    available_viggle?: { filename: string; size_gb: number; precision: string }[];
+    ready_for_swap?: boolean;
+    ready_for_viggle?: boolean;
     [k: string]: unknown;
   };
   [k: string]: unknown;
