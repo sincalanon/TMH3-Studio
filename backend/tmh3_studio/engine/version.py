@@ -18,6 +18,9 @@
   写到 NVMe 溢出，加载从 10–21 s 变成 37–47 s（issue #190）；v0.5.18（#192）修复。
 - v0.5.16 / v0.5.17：只作用于 50 个 DiT block 的 `:branch` LoRA 会整数除零崩溃（issue #187），
   v0.5.18 修复。INT4 主模型上 LoRA 走 :branch，因此受影响。
+- v0.5.19 起：统一的 `--upscaler <relayvsr|seedvr2|路径>` 超分（生成后同一进程串联，超分阶段不继承主模型 LoRA）。
+- v0.5.20：RelayVSR 支持 x4（`--upscaler relayvsr-x4`，此前只有 x2）；修复中文（非 UTF-8 代码页）Windows 上
+  解析 nvidia-smi 输出时的 Win32 1113 报错（PR #262）。render 参数相对 0.5.18 只增不减（`--cuda-graph` 仍在）。
 - v0.5.18 的 render CLI 与 0.5.1 兼容：参数键只增不减（--ref 新增可选 `:w<spec>` 窗口范围），
   参考素材扩展名白名单不变，--first-frame / --last-frame / --spark / --preview / --crf 均在。
 
@@ -35,8 +38,10 @@ from tmh3_studio.core.paths import ROOT_DIR, TELA_EXE
 
 MAX_REF_VIDEOS = 16  # tela 文档：一次 Ref2VA 最多 16 段参考视频
 MAX_REF_IMAGES = 12  # 沿用旧版界面上限（<Picture 1..12>）
-RECOMMENDED_TELA = "0.5.18"  # 推荐版本：修复 0.5.9 起 32GB 内存主机每次出片多 20–30 s 加载（#190）与 :branch LoRA 崩溃（#187）
+RECOMMENDED_TELA = "0.5.20"  # 推荐版本：含 0.5.18 的 32GB 加载修复（#190）/ :branch 崩溃修复（#187），加中文 Windows 1113 修复（#262）与 RelayVSR 4×
 ANYFLOW2_MIN_TELA = "0.5.6"
+UPSCALER_MIN_TELA = "0.5.19"  # --upscaler relayvsr（2×）
+UPSCALER_X4_MIN_TELA = "0.5.20"  # relayvsr-x4
 
 _VERSION_RE = re.compile(r"tela\s+v?(\d+\.\d+(?:\.\d+)?)(?:\s*\(abi\s*v?(\d+)\))?", re.I)
 
@@ -84,6 +89,9 @@ class TelaCapabilities:
     anyflow2: bool = False  # v0.5.6+ AnyFlow 2.0 四步加速
     text_spill_regression: bool = False  # 0.5.9 ≤ v < 0.5.18：32GB 主机文本编码器反复溢出到 NVMe
     branch_lora_crash: bool = False  # 0.5.16 / 0.5.17：仅 block 的 :branch LoRA 崩溃
+    upscaler: bool = False  # v0.5.19+ RelayVSR 2× 超分
+    upscaler_x4: bool = False  # v0.5.20+ RelayVSR 4× 超分
+    win_acp_1113: bool = False  # < 0.5.20：中文 Windows 上可能报 Win32 1113
     notes: list[str] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
@@ -149,6 +157,9 @@ def capabilities(v: TelaVersion | None = None) -> TelaCapabilities:
         notes.append(f"tela {v.version} 在 32GB 内存的电脑上每次出片会多等 20–30 秒加载文本编码器（0.5.9 起的回归），升级到 {RECOMMENDED_TELA} 可修复")
     if branch_crash:
         notes.append(f"tela {v.version} 在 INT4 主模型上叠加 LoRA（:branch）可能直接崩溃，升级到 {RECOMMENDED_TELA} 可修复")
+    win_1113 = cur < (0, 5, 20)
+    if win_1113 and os.name == "nt":
+        notes.append(f"tela {v.version or '(未知版本)'} 在中文 Windows 上可能报 Win32 1113 错误，升级到 {RECOMMENDED_TELA} 可修复")
     upgrade = cur < ver_tuple(RECOMMENDED_TELA)
     return TelaCapabilities(
         version=v.version,
@@ -165,6 +176,9 @@ def capabilities(v: TelaVersion | None = None) -> TelaCapabilities:
         anyflow2=v.at_least(ANYFLOW2_MIN_TELA),
         text_spill_regression=spill,
         branch_lora_crash=branch_crash,
+        upscaler=v.at_least(UPSCALER_MIN_TELA),
+        upscaler_x4=v.at_least(UPSCALER_X4_MIN_TELA),
+        win_acp_1113=win_1113,
         notes=notes,
     )
 

@@ -10,6 +10,8 @@ export type VideoSubmode = "standard" | "multiref" | "fl2va";
 export type AudioMode = "generate" | "forced" | "custom_file" | "none";
 /** 采样加速：auto = 按 LoRA 自动；anyflow2 = NVIDIA AnyFlow 2.0 四步（tela ≥ 0.5.6） */
 export type Accel = "auto" | "anyflow2";
+/** 生成后超分：off | x2（tela ≥ 0.5.19）| x4（tela ≥ 0.5.20），RelayVSR */
+export type Upscale = "off" | "x2" | "x4";
 
 /** 多参素材：上传结果 + 该素材送入模型的分辨率（"" = 自动；视频即 --ref clip.mp4:Xmp） */
 export interface RefItem extends UploadResponse {
@@ -31,6 +33,7 @@ interface VideoDraft {
   workflow: string;
   checkpoint: string; // "auto" = 按玩法自动选模型
   accel: Accel;
+  upscale: Upscale;
   seed: number;
   steps: number;
   extraArgs: string;
@@ -55,6 +58,7 @@ const initial = {
   workflow: "",
   checkpoint: "auto",
   accel: "auto" as Accel,
+  upscale: "off" as Upscale,
   seed: -1,
   steps: 0,
   extraArgs: "",

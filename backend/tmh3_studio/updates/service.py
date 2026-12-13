@@ -109,7 +109,7 @@ def _annotate_tela_recommended(item: dict[str, Any]) -> dict[str, Any]:
     below = (not cur) or _ver_tuple(cur) < _ver_tuple(RECOMMENDED_TELA)
     item["below_recommended"] = below
     if below:
-        why = "修复 0.5.9 起 32GB 内存电脑每次出片多等 20–30 秒加载的问题"
+        why = "修复 32GB 内存电脑每次出片多等 20–30 秒加载、中文 Windows 1113 报错，并支持 RelayVSR 4× 超分"
         item["message"] = f"建议升级到推荐版本 v{RECOMMENDED_TELA}（{why}）" + (
             f"；最新为 v{item['latest']}" if item.get("latest") and item["latest"] != RECOMMENDED_TELA else "")
         if item.get("status") == "latest":

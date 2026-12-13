@@ -22,10 +22,13 @@
 - `VideoGenReq.ref_items_mp`（可选，与 `ref_items` 等长）；新接口 `GET /api/engine/version`（tela 版本 / ABI / 能力）
 - `engine/version.py`、`engine/refs.py`：按检测到的 tela 版本选择能力；假 tela 支持 0.4.x / 0.5.x 两种外观
 - 视频页「采样加速」可选项：⚡ NVIDIA AnyFlow 2.0 四步（tela ≥ 0.5.6）。纯文生 / 首尾帧用 t2va LoRA，单图 / 多参用 ref2va LoRA；自动 euler · cfg 1.0 · shift 12/3 · 4 步（可改 6 / 8 步）；INT8/BF16 主模型 `:fold`，INT4/NVFP4 主模型 `:branch`。`VideoGenReq.accel`（`auto` | `anyflow2`），MCP `tela_generate_video` 同步新增可选 `accel`
+- 视频页「超分」可选项：关闭 / 🔍 2× / 🔍 4×（tela RelayVSR，`--upscaler relayvsr-x2|x4`，2× 需 ≥ 0.5.19、4× 需 ≥ 0.5.20），生成后同进程放大、保留帧率与音轨，可与 AnyFlow 同时用。`VideoGenReq.upscale`（`off` | `x2` | `x4`），MCP `tela_generate_video` 同步新增可选 `upscale`；`/api/status` 的 models 新增 `available_upscales`
+- 模型管家新增 RelayVSR 2× / 4× 超分模型与 Flash VAE 共 4 项（Comfy-Org/RelayVSR，Apache-2.0，魔搭优先、HF-Mirror 兜底）
 - 模型管家新增两个可选 LoRA：`anyflow2_h3_ref2va_33b_4step_bf16` / `anyflow2_h3_t2va_33b_4step_bf16`（各约 2.8 GB，Apache-2.0，HF `sfumato-ai/AnyFlow2-H3-safetensors`）
 
 ### Changed
-- 推荐 tela 版本设为 **0.5.18**（`engine/version.py` 的 `RECOMMENDED_TELA`）：修复 0.5.9 起 32GB 内存电脑每次出片多等 20–30 秒加载文本编码器（tela #190），以及 0.5.16/0.5.17 INT4 主模型 `:branch` LoRA 崩溃（#187）。`/api/engine/version` 新增 `recommended` / `upgrade_recommended` / `anyflow2` / `text_spill_regression` / `branch_lora_crash`；`/api/check-update` 的 tela 项新增 `recommended` / `below_recommended`；`/api/local-versions` 新增 `tela_recommended`
+- 推荐 tela 版本改为 **0.5.20**：在 0.5.18 基础上修复中文（非 UTF-8 代码页）Windows 的 Win32 1113 报错（tela #262），RelayVSR 支持 4×（#291）；能力表新增 `upscaler` / `upscaler_x4` / `win_acp_1113`
+- （此前）推荐 tela 版本设为 **0.5.18**（`engine/version.py` 的 `RECOMMENDED_TELA`）：修复 0.5.9 起 32GB 内存电脑每次出片多等 20–30 秒加载文本编码器（tela #190），以及 0.5.16/0.5.17 INT4 主模型 `:branch` LoRA 崩溃（#187）。`/api/engine/version` 新增 `recommended` / `upgrade_recommended` / `anyflow2` / `text_spill_regression` / `branch_lora_crash`；`/api/check-update` 的 tela 项新增 `recommended` / `below_recommended`；`/api/local-versions` 新增 `tela_recommended`
 
 ### Fixed
 - `--spark` 在 tela 0.5.x 上被误关（旧代码以为 0.5.0 移除了该参数，源码核实 0.4.37–0.5.8 都在）

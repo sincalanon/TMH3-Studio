@@ -86,6 +86,8 @@ export interface StatusResponse {
     exists: boolean;
     available_dit?: ModelEntry[];
     available_loras?: ModelEntry[];
+    /** 已装齐（DiT + Flash VAE）的 RelayVSR 档位 */
+    available_upscales?: ("x2" | "x4")[];
     [k: string]: unknown;
   };
   [k: string]: unknown;
@@ -218,7 +220,7 @@ export interface EngineCapabilities {
   codec_motion_fix: boolean;
   codec_ref_lora_required: boolean;
   spark: boolean;
-  /** TMH3-Studio 推荐的 tela 版本（当前 0.5.18） */
+  /** TMH3-Studio 推荐的 tela 版本（当前 0.5.20） */
   recommended: string;
   upgrade_recommended: boolean;
   /** tela ≥ 0.5.6：NVIDIA AnyFlow 2.0 四步加速 */
@@ -227,6 +229,12 @@ export interface EngineCapabilities {
   text_spill_regression: boolean;
   /** 0.5.16 / 0.5.17：INT4 主模型 :branch LoRA 可能崩溃 */
   branch_lora_crash: boolean;
+  /** tela ≥ 0.5.19：RelayVSR 2× 超分 */
+  upscaler: boolean;
+  /** tela ≥ 0.5.20：RelayVSR 4× 超分 */
+  upscaler_x4: boolean;
+  /** < 0.5.20：中文 Windows 可能报 Win32 1113 */
+  win_acp_1113: boolean;
   notes: string[];
 }
 

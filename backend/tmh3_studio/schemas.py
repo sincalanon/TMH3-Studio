@@ -120,6 +120,7 @@ class VideoGenReq(BaseModel):
     engine: dict = {}  # 引擎参数覆盖（来自工作流预设）
     extra_args: str = ""
     accel: str = "auto"  # auto = 按 LoRA 自动 | anyflow2 = NVIDIA AnyFlow 2.0 四步加速（tela ≥ 0.5.6）
+    upscale: str = "off"  # off | x2 | x4：生成后用 RelayVSR 超分（x2 需 tela ≥ 0.5.19，x4 需 ≥ 0.5.20）
 
 
 class SwapGenReq(BaseModel):

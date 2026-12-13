@@ -1552,6 +1552,11 @@ export interface components {
              * @default auto
              */
             accel: string;
+            /**
+             * Upscale
+             * @default off
+             */
+            upscale: string;
         };
         /** WorkflowDeleteReq */
         WorkflowDeleteReq: {

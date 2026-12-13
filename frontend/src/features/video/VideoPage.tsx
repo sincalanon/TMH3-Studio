@@ -124,6 +124,12 @@ export function VideoPage() {
   const anyflowInstalled = (status?.models?.available_loras ?? []).some((m) => m.filename === anyflowFile);
   const anyflowSupported = caps?.anyflow2 ?? false;
   const accel = anyflowSupported ? (d.accel ?? "auto") : "auto";
+  // RelayVSR 超分：2× 需 tela ≥ 0.5.19，4× 需 ≥ 0.5.20；DiT + Flash VAE 都下载了才算装齐
+  const upInstalled = status?.models?.available_upscales ?? [];
+  const upSupported = { x2: caps?.upscaler ?? false, x4: caps?.upscaler_x4 ?? false };
+  const rawUp = d.upscale ?? "off";
+  const upscale = rawUp !== "off" && upSupported[rawUp] ? rawUp : "off";
+  const upFactor = upscale === "x4" ? 4 : upscale === "x2" ? 2 : 1;
 
   function insertTag(tag: string) {
     const el = promptRef.current;
@@ -151,6 +157,7 @@ export function VideoPage() {
         seconds: d.seconds,
         steps: d.steps,
         accel,
+        upscale,
         audio_mode: d.audioMode,
         seed: d.seed,
         extra_args: d.extraArgs,
@@ -199,7 +206,9 @@ export function VideoPage() {
             ? "请选择外部音频文件"
             : accel === "anyflow2" && !anyflowInstalled
               ? "AnyFlow 加速需先在模型管家下载对应 LoRA"
-              : "";
+              : upscale !== "off" && !upInstalled.includes(upscale)
+                ? `超分 ${upFactor}× 需先在模型管家下载 RelayVSR ${upFactor}× 两项`
+                : "";
   const canSubmit = !missing && !submit.isPending && !task?.running;
 
   return (
@@ -362,6 +371,34 @@ export function VideoPage() {
                   : "可选：NVIDIA AnyFlow 2.0 四步蒸馏，步数更少、出片更快"}
             </div>
           </div>
+          <div className="field" style={{ marginTop: 10 }}>
+            <label>超分（生成后放大，RelayVSR）</label>
+            <div className="seg wide">
+              <button className={upscale === "off" ? "active" : ""} onClick={() => d.set({ upscale: "off" })}>
+                关闭
+              </button>
+              {(["x2", "x4"] as const).map((s) => (
+                <button
+                  key={s}
+                  className={upscale === s ? "active" : ""}
+                  disabled={!upSupported[s]}
+                  title={upSupported[s] ? "" : `需要 tela ≥ ${s === "x2" ? "0.5.19" : "0.5.20"}，推荐 ${caps?.recommended ?? "0.5.20"}`}
+                  onClick={() => d.set({ upscale: s })}
+                >
+                  🔍 {s === "x2" ? "2×" : "4×"}
+                </button>
+              ))}
+            </div>
+            <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>
+              {!upSupported.x2
+                ? `当前 tela ${caps?.version || "未知版本"} 不支持，2× 需 ≥ 0.5.19、4× 需 ≥ 0.5.20（推荐 ${caps?.recommended ?? "0.5.20"}）`
+                : upscale === "off"
+                  ? "可选：出片后再用 RelayVSR 放大画面，保留原帧率和音轨"
+                  : upInstalled.includes(upscale)
+                    ? `输出约 ${w * upFactor}×${h * upFactor}${upscale === "x4" ? "，文件和耗时都会明显增加，显存小的卡建议先试 2×" : ""}`
+                    : `请在『模型管家』下载「RelayVSR ${upFactor}× 超分模型」和「RelayVSR ${upFactor}× Flash VAE」（约 5.3 GB）`}
+            </div>
+          </div>
           {d.audioMode === "custom_file" && (
             <div style={{ marginTop: 10 }}>
               <SlotUpload label="外部配音 / 音乐（.mp3 / .wav / .m4a）" value={d.audioFile} accept="audio/*" onChange={(v) => d.set({ audioFile: v })} />
@@ -402,7 +439,11 @@ export function VideoPage() {
                 {caps.upgrade_recommended && (
                   <div className="hint warn" style={{ marginTop: 6 }}>
                     ⚠ 建议升级到 tela {caps.recommended}
-                    {caps.text_spill_regression ? "：修复 32GB 内存电脑每次出片多等 20–30 秒加载" : ""}
+                    {caps.text_spill_regression
+                      ? "：修复 32GB 内存电脑每次出片多等 20–30 秒加载"
+                      : caps.win_acp_1113
+                        ? "：修复中文 Windows 上的 1113 报错，并支持 4× 超分"
+                        : ""}
                   </div>
                 )}
               </div>

@@ -217,6 +217,62 @@ MODEL_CATALOG: list[dict[str, Any]] = [
         "hf_path": "anyflow2_h3_t2va_33b_4step_bf16.safetensors",
     },
     {
+        "id": "upscaler_relayvsr_x2",
+        "name": "RelayVSR 2× 超分模型",
+        "category": "upscale_models",
+        "filename": "relayvsr_x2_lightx2v_int8_convrot.safetensors",
+        "size_gb": 5.16,
+        "required_for": [],
+        "badge": "可选超分 · tela ≥ 0.5.19",
+        "desc": "视频页「超分 2×」用（需同时下载 RelayVSR 2× Flash VAE），Apache-2.0。",
+        "ms_repo": "Comfy-Org/RelayVSR",
+        "ms_path": "diffusion_models/relayvsr_x2_lightx2v_int8_convrot.safetensors",
+        "hf_repo": "Comfy-Org/RelayVSR",
+        "hf_path": "diffusion_models/relayvsr_x2_lightx2v_int8_convrot.safetensors",
+    },
+    {
+        "id": "upscaler_relayvsr_x2_vae",
+        "name": "RelayVSR 2× Flash VAE",
+        "category": "vae",
+        "filename": "relayvsr_flash_vae_x2_fp32.safetensors",
+        "size_gb": 0.13,
+        "required_for": [],
+        "badge": "可选超分 · tela ≥ 0.5.19",
+        "desc": "RelayVSR 2× 超分的解码器，和 2× 超分模型配套。",
+        "ms_repo": "Comfy-Org/RelayVSR",
+        "ms_path": "vae/relayvsr_flash_vae_x2_fp32.safetensors",
+        "hf_repo": "Comfy-Org/RelayVSR",
+        "hf_path": "vae/relayvsr_flash_vae_x2_fp32.safetensors",
+    },
+    {
+        "id": "upscaler_relayvsr_x4",
+        "name": "RelayVSR 4× 超分模型",
+        "category": "upscale_models",
+        "filename": "relayvsr_x4_int8_convrot.safetensors",
+        "size_gb": 5.16,
+        "required_for": [],
+        "badge": "可选超分 · tela ≥ 0.5.20",
+        "desc": "视频页「超分 4×」用（需同时下载 RelayVSR 4× Flash VAE），Apache-2.0。",
+        "ms_repo": "Comfy-Org/RelayVSR",
+        "ms_path": "diffusion_models/relayvsr_x4_int8_convrot.safetensors",
+        "hf_repo": "Comfy-Org/RelayVSR",
+        "hf_path": "diffusion_models/relayvsr_x4_int8_convrot.safetensors",
+    },
+    {
+        "id": "upscaler_relayvsr_x4_vae",
+        "name": "RelayVSR 4× Flash VAE",
+        "category": "vae",
+        "filename": "relayvsr_flash_vae_x4_fp32.safetensors",
+        "size_gb": 0.13,
+        "required_for": [],
+        "badge": "可选超分 · tela ≥ 0.5.20",
+        "desc": "RelayVSR 4× 超分的解码器，和 4× 超分模型配套。",
+        "ms_repo": "Comfy-Org/RelayVSR",
+        "ms_path": "vae/relayvsr_flash_vae_x4_fp32.safetensors",
+        "hf_repo": "Comfy-Org/RelayVSR",
+        "hf_path": "vae/relayvsr_flash_vae_x4_fp32.safetensors",
+    },
+    {
         "id": "lora_pika_fl2va_6step",
         "name": "Pika Flex 6 步纯文生视频加速 LoRA",
         "category": "loras",
@@ -420,6 +476,7 @@ def scan_models_directory(models_dir: Path | None) -> dict[str, Any]:
         "available_dit": [],
         "incompatible_dit": [],
         "available_loras": [],
+        "available_upscales": [],  # RelayVSR 档位（"x2"/"x4"），DiT 与 Flash VAE 都在才算
         "ready_for_image": False,
         "ready_for_video": False,
         "ready_for_swap": False,
@@ -450,6 +507,10 @@ def scan_models_directory(models_dir: Path | None) -> dict[str, Any]:
         entry["installed"] = bool(matched)
         entry["matched_file"] = matched
         result["catalog"].append(entry)
+
+    from tmh3_studio.engine.upscale import available_upscales
+
+    result["available_upscales"] = available_upscales(str(models_dir))
 
     # Scan local diffusion_models: ONLY include MiniMax-H3 family models (ignore Flux/Wan/SDXL in shared ComfyUI!)
     dit_dir = models_dir / "diffusion_models"

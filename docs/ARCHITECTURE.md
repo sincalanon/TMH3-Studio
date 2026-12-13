@@ -123,7 +123,9 @@ TMH3-Studio/
 | AnyFlow 2.0 四步加速 | ≥ 0.5.6 | 视频页「采样加速」可选；不用 `--preset`（它钉死主模型），按官方 preset 参数拼命令 |
 | 32GB 主机文本编码器反复溢出（#190） | 0.5.9 – 0.5.17 受影响 | 提示升级到推荐版 |
 | `:branch` LoRA 崩溃（#187） | 0.5.16 – 0.5.17 受影响 | INT4 主模型叠 LoRA 时提示升级 |
-| **推荐版本** | **0.5.18** | `RECOMMENDED_TELA`；0.5.18 render CLI 与 0.5.1 兼容（参数只增不减，扩展名白名单不变） |
+| RelayVSR 超分 `--upscaler relayvsr` | 2× ≥ 0.5.19，4× ≥ 0.5.20 | 视频页「超分」可选；`engine/upscale.py` 先查 DiT + Flash VAE 再提交 |
+| 中文 Windows Win32 1113（#262） | < 0.5.20 受影响 | Windows 上提示升级 |
+| **推荐版本** | **0.5.20** | `RECOMMENDED_TELA`；render 参数相对 0.5.1 / 0.5.18 只增不减，扩展名白名单不变 |
 | `--ref-tokens codec` 需 CodecOPSD `:ref` LoRA | ≥ 0.5.2 | 换人页 use_codecopsd 已自动加 |
 | `--spark` | 全部 | 修正旧代码在 0.5.x 误关 |
 

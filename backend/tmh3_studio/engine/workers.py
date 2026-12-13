@@ -161,6 +161,14 @@ def _worker_gen_video(req: VideoGenReq, cfg: dict[str, Any], vram_tier: str) -> 
         if policy != "quality" and _spark_supported():
             cmd += ["--spark", "on"]
 
+    _up = (getattr(req, "upscale", "off") or "off").lower()
+    if _up not in ("", "off", "none"):
+        from tmh3_studio.engine.upscale import upscaler_flags
+        from tmh3_studio.engine.version import capabilities as _caps
+
+        cmd += upscaler_flags(models_dir, _up, _caps())
+        TASKS.log(f"🔍 生成后 RelayVSR {_up[1:]}× 超分：{req.size} → 约 {'x'.join(str(int(n) * int(_up[1:])) for n in req.size.lower().split('x'))}")
+
     cmd += parse_extra_cli_args(req.extra_args)
     prompt = req.prompt.strip()
 
