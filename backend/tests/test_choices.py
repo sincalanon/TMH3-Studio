@@ -49,7 +49,7 @@ def test_http_422_has_chinese_message(client):
     r = client.post("/api/generate/video", json={"prompt": "x", "audio_mode": "loud"})
     assert r.status_code == 422
     msgs = [d["msg"] for d in r.json()["detail"]]
-    assert any("audio_mode 取值无效" in m and "generate" in m for m in msgs), msgs
+    assert any("audio_mode 取值无效" in m and "generate" in m and " or " not in m for m in msgs), msgs
 
 
 def test_openapi_exposes_enums(client):

@@ -111,7 +111,7 @@ async def _validation_error_zh(_request: Request, exc: RequestValidationError) -
     for e in errors:
         if e.get("type") == "literal_error":
             field = ".".join(str(x) for x in e.get("loc", [])[1:]) or "参数"
-            allowed = e.get("ctx", {}).get("expected", "")
+            allowed = str(e.get("ctx", {}).get("expected", "")).replace(" or ", ", ")
             e["msg"] = f"{field} 取值无效：{e.get('input')!r}，可选值为 {allowed}"
     return JSONResponse(status_code=422, content={"detail": errors})
 
