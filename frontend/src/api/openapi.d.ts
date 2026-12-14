@@ -1011,8 +1011,9 @@ export interface components {
             /**
              * Mode
              * @default image
+             * @enum {string}
              */
-            mode: string;
+            mode: "image" | "video_standard" | "video_multiref" | "video_fl2va";
             /**
              * Images
              * @default []
@@ -1021,8 +1022,9 @@ export interface components {
             /**
              * Frame Role
              * @default
+             * @enum {string}
              */
-            frame_role: string;
+            frame_role: "" | "first" | "last";
             /**
              * Other Refs
              * @default []
@@ -1159,8 +1161,9 @@ export interface components {
             /**
              * On Error
              * @default continue
+             * @enum {string}
              */
-            on_error: string;
+            on_error: "continue" | "stop";
         };
         /** BatchSummary */
         BatchSummary: {
@@ -1229,8 +1232,11 @@ export interface components {
         };
         /** DeleteGalleryReq */
         DeleteGalleryReq: {
-            /** Kind */
-            kind: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "swap" | "video" | "image";
             /** Name */
             name: string;
         };
@@ -1416,13 +1422,15 @@ export interface components {
             /**
              * Aspect
              * @default 9:16
+             * @enum {string}
              */
-            aspect: string;
+            aspect: "9:16" | "2:3" | "3:4" | "1:1" | "4:3" | "3:2" | "16:9" | "21:9";
             /**
              * Megapixels
              * @default 4mp
+             * @enum {string}
              */
-            megapixels: string;
+            megapixels: "4mp" | "8mp" | "16mp";
             /**
              * Ref Image
              * @default
@@ -1541,8 +1549,9 @@ export interface components {
             /**
              * Mode
              * @default
+             * @enum {string}
              */
-            mode: string;
+            mode: "" | "fold" | "branch" | "ref";
         };
         /** MemPerf */
         MemPerf: {
@@ -1634,8 +1643,9 @@ export interface components {
             /**
              * Bundle
              * @default auto
+             * @enum {string}
              */
-            bundle: string;
+            bundle: "auto" | "newbie_ms" | "newbie_lite";
         };
         /** NewbieSetupReq */
         NewbieSetupReq: {
@@ -1656,8 +1666,11 @@ export interface components {
         };
         /** PolishPromptReq */
         PolishPromptReq: {
-            /** Mode */
-            mode: string;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "image" | "video_base" | "video_multiref" | "video_fl2va" | "swap";
             /** Raw Text */
             raw_text: string;
             /**
@@ -1668,8 +1681,9 @@ export interface components {
             /**
              * Blur Mode
              * @default none
+             * @enum {string}
              */
-            blur_mode: string;
+            blur_mode: "none" | "head_only" | "full_body";
             /**
              * Keep Bg
              * @default true
@@ -1678,13 +1692,15 @@ export interface components {
             /**
              * Char Type
              * @default realistic
+             * @enum {string}
              */
-            char_type: string;
+            char_type: "realistic" | "cartoon_3d" | "anime";
             /**
              * Prompt Style
              * @default concise
+             * @enum {string}
              */
-            prompt_style: string;
+            prompt_style: "concise" | "h3_6section";
             /**
              * Is Turnaround
              * @default false
@@ -1716,7 +1732,7 @@ export interface components {
             /** Models Dir */
             models_dir?: string | null;
             /** Vram Policy */
-            vram_policy?: string | null;
+            vram_policy?: ("auto" | "quality" | "speed" | "low_vram") | null;
             /** Llm Api Base */
             llm_api_base?: string | null;
             /** Llm Api Key */
@@ -1763,8 +1779,9 @@ export interface components {
             /**
              * Swap Engine
              * @default ref2va
+             * @enum {string}
              */
-            swap_engine: string;
+            swap_engine: "ref2va" | "viggle";
             /**
              * Pin Frame
              * @default -1
@@ -1824,13 +1841,15 @@ export interface components {
             /**
              * Char Type
              * @default realistic
+             * @enum {string}
              */
-            char_type: string;
+            char_type: "realistic" | "cartoon_3d" | "anime";
             /**
              * Prompt Style
              * @default concise
+             * @enum {string}
              */
-            prompt_style: string;
+            prompt_style: "concise" | "h3_6section";
             /**
              * Is Turnaround
              * @default false
@@ -1844,8 +1863,9 @@ export interface components {
             /**
              * Blur Mode
              * @default none
+             * @enum {string}
              */
-            blur_mode: string;
+            blur_mode: "none" | "head_only" | "full_body";
             /**
              * Guide Mp
              * @default auto
@@ -1854,8 +1874,9 @@ export interface components {
             /**
              * Duration Mode
              * @default preview_5s
+             * @enum {string}
              */
-            duration_mode: string;
+            duration_mode: "preview_5s" | "full";
             /**
              * Start Sec
              * @default 4
@@ -1874,8 +1895,9 @@ export interface components {
             /**
              * Audio Mode
              * @default auto
+             * @enum {string}
              */
-            audio_mode: string;
+            audio_mode: "auto" | "forced" | "generate" | "none";
             /**
              * Seed
              * @default 1489
@@ -1902,8 +1924,9 @@ export interface components {
             /**
              * Swap Engine
              * @default ref2va
+             * @enum {string}
              */
-            swap_engine: string;
+            swap_engine: "ref2va" | "viggle";
             /**
              * Role Desc
              * @default
@@ -1917,13 +1940,15 @@ export interface components {
             /**
              * Char Type
              * @default realistic
+             * @enum {string}
              */
-            char_type: string;
+            char_type: "realistic" | "cartoon_3d" | "anime";
             /**
              * Prompt Style
              * @default concise
+             * @enum {string}
              */
-            prompt_style: string;
+            prompt_style: "concise" | "h3_6section";
             /**
              * Is Turnaround
              * @default false
@@ -1937,13 +1962,15 @@ export interface components {
             /**
              * Blur Mode
              * @default none
+             * @enum {string}
              */
-            blur_mode: string;
+            blur_mode: "none" | "head_only" | "full_body";
             /**
              * Audio Mode
              * @default auto
+             * @enum {string}
              */
-            audio_mode: string;
+            audio_mode: "auto" | "forced" | "generate" | "none";
             /**
              * Extra Count
              * @default 0
@@ -2026,8 +2053,9 @@ export interface components {
             /**
              * Video Submode
              * @default standard
+             * @enum {string}
              */
-            video_submode: string;
+            video_submode: "standard" | "multiref" | "fl2va";
             /**
              * Ref Image
              * @default
@@ -2076,8 +2104,9 @@ export interface components {
             /**
              * Audio Mode
              * @default generate
+             * @enum {string}
              */
-            audio_mode: string;
+            audio_mode: "generate" | "forced" | "custom_file" | "none";
             /**
              * Seed
              * @default -1
@@ -2098,13 +2127,15 @@ export interface components {
             /**
              * Accel
              * @default auto
+             * @enum {string}
              */
-            accel: string;
+            accel: "auto" | "anyflow2";
             /**
              * Upscale
              * @default off
+             * @enum {string}
              */
-            upscale: string;
+            upscale: "off" | "x2" | "x4";
         };
         /** VramPerf */
         VramPerf: {

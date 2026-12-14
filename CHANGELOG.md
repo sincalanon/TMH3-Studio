@@ -31,6 +31,10 @@
 - 模型管家新增两个可选 LoRA：`anyflow2_h3_ref2va_33b_4step_bf16` / `anyflow2_h3_t2va_33b_4step_bf16`（各约 2.8 GB，Apache-2.0，HF `sfumato-ai/AnyFlow2-H3-safetensors`）
 
 ### Changed
+- 导入期不再有副作用：`import tmh3_studio.*` 不会再在磁盘上建 `bin/`、`outputs/*`；改为 `create_app()` 时统一创建。`tmh3_studio.main.app` 改为首次访问才创建（`from tmh3_studio.main import app` 与 `uvicorn tmh3_studio.main:app` 照常可用）。tela 版本探测在启动时后台预热，首次打开状态接口不用再等
+- 请求模型按模块拆分到 `setup/ settings/ llm/ tasks/ library/ workflows/` 各自的 `schemas.py`，`tmh3_studio.schemas` 保留为兼容层
+- 21 个枚举字段改为 `Literal`（画幅、像素档位、视频子模式、音频模式、换人引擎、打码方式、角色类型、提示词风格、时长模式、加速、超分、LoRA 模式、显存策略、写词/扩写模式等）：大小写、首尾空白自动规整，空串按默认值处理；不认识的值返回 422 并给出中文提示（「audio_mode 取值无效：'loud'，可选值为 …」）。以前这类值要么原样传给 tela 报错，要么悄悄回退成默认画幅。批量任务的 `kind` 仍接受中文别名，未收紧
+- OpenAPI 里这些字段带上 enum，前端生成的类型变成联合字面量，写错值编译期就能发现
 - 高频接口补上响应模型（`tmh3_studio/responses.py`）：`/api/status`、`/api/task`、`/api/batch/status`、`/api/batch/list`、`/api/library`、`/api/gallery`、`/api/workflows`、`/api/performance`、`/api/engine/version`。返回内容不变（未声明字段原样透传、不补默认值，测试逐字段比对 handler 原始输出），OpenAPI 里有了完整响应结构
 - 前端响应类型（GenResult / TaskState / StatusResponse / Batch* / Library* / Workflows* / EngineCapabilities 等）改为从 OpenAPI 自动生成，不再手写；作品库分组与队列类型标签补上空值兜底
 - Viggle 权重不再混进视频页 / Ref2VA 的主模型列表（`available_dit`），避免被自动选中后缺 `--preset viggle-remake` 而出错

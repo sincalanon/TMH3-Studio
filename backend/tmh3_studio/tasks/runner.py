@@ -9,7 +9,7 @@ from tmh3_studio.core.config import load_config, load_workflows
 from tmh3_studio.core.paths import OUTPUT_DIR
 from tmh3_studio.engine.doctor import run_tela_doctor
 from tmh3_studio.engine.workers import _worker_gen_image, _worker_gen_video
-from tmh3_studio.schemas import BatchJobReq, ImageGenReq, VideoGenReq
+from tmh3_studio.tasks.schemas import BatchJobReq, ImageGenReq, VideoGenReq
 from tmh3_studio.tasks.manager import BatchSkipped
 from tmh3_studio.tasks.materials import _assert_materials_present
 from tmh3_studio.workflows.service import _apply_workflow_to_req

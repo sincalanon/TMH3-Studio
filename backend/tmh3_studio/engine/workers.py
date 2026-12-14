@@ -12,7 +12,7 @@ from tmh3_studio.engine.flags import IMAGE_SIZE_MAP, _get_tela_render_help, _wri
 from tmh3_studio.engine.h3_prompt_format import ensure_visual_purity, format_h3_ref_prompt_auto, has_cjk_outside_dialogue, validate_h3_prompt
 from tmh3_studio.engine.swap_prompt import _build_swap_prompt, _is_audio_path, _is_complete_prompt, _is_video_path, _resolve_guide_mp, _unwrap_nested_swap_prompt
 from tmh3_studio.library.media import probe_media_file
-from tmh3_studio.schemas import ImageGenReq, SwapGenReq, VideoGenReq
+from tmh3_studio.tasks.schemas import ImageGenReq, SwapGenReq, VideoGenReq
 from tmh3_studio.tasks.manager import TASKS
 from tmh3_studio.updates.service import _spark_supported
 from tmh3_studio.engine.refs import build_multiref

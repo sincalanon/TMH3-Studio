@@ -17,13 +17,15 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import AsyncIterator
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.encoders import jsonable_encoder
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from tmh3_studio import __version__
-from tmh3_studio.core.paths import FRONTEND_DIST_DIR, LEGACY_STATIC_DIR, OUTPUT_DIR
+from tmh3_studio.core.paths import FRONTEND_DIST_DIR, LEGACY_STATIC_DIR, OUTPUT_DIR, ensure_runtime_dirs
 from tmh3_studio.library import router as library_router
 from tmh3_studio.llm import router as llm_router
 from tmh3_studio.mcp import router as mcp_router
@@ -52,10 +54,22 @@ _DEV_ORIGINS = [
 async def _lifespan(_app: FastAPI) -> AsyncIterator[None]:
     # 旧版用 @app.on_event("startup")：载入历史批次 + 预热缩略图（后台线程，不阻塞启动）
     library_router.prewarm_gallery_thumbs()
+    # tela 版本探测（会起一次 `tela --version` 子进程）放到后台预热，首个 /api/status 不用再等
+    threading.Thread(target=_warm_tela_version, name="tela-version-probe", daemon=True).start()
     yield
 
 
+def _warm_tela_version() -> None:
+    try:
+        from tmh3_studio.engine.version import detect_tela_version
+
+        detect_tela_version()
+    except Exception as exc:  # 探测失败不影响启动，接口里会再按需探测
+        print(f"[tela 版本] 预热探测失败：{exc}")
+
+
 def create_app() -> FastAPI:
+    ensure_runtime_dirs()  # 导入期不再建目录，统一在工厂里建（/outputs 静态挂载需要目录已存在）
     TASKS.batch_runner = run_batch_generation
 
     app = FastAPI(title="TMH3 创作中台", version=__version__, lifespan=_lifespan)
@@ -66,6 +80,8 @@ def create_app() -> FastAPI:
         allow_methods=["*"],
         allow_headers=["*"],
     )
+
+    app.add_exception_handler(RequestValidationError, _validation_error_zh)
 
     # tags 只影响 /docs 分组展示；路径保持旧版 /api/* 不变（MCP 桥接依赖）
     for tag, r in (
@@ -87,6 +103,17 @@ def create_app() -> FastAPI:
 
     _mount_frontend(app)
     return app
+
+
+async def _validation_error_zh(_request: Request, exc: RequestValidationError) -> JSONResponse:
+    """422 保持 FastAPI 默认结构（detail 为列表），只把枚举取值错误的 msg 换成中文，界面直接可读。"""
+    errors = jsonable_encoder(exc.errors())
+    for e in errors:
+        if e.get("type") == "literal_error":
+            field = ".".join(str(x) for x in e.get("loc", [])[1:]) or "参数"
+            allowed = e.get("ctx", {}).get("expected", "")
+            e["msg"] = f"{field} 取值无效：{e.get('input')!r}，可选值为 {allowed}"
+    return JSONResponse(status_code=422, content={"detail": errors})
 
 
 def _mount_frontend(app: FastAPI) -> None:
@@ -117,7 +144,22 @@ def _mount_frontend(app: FastAPI) -> None:
         return JSONResponse({"detail": "Not Found"}, status_code=404)
 
 
-app = create_app()
+_APP: FastAPI | None = None
+
+
+def get_app() -> FastAPI:
+    """进程内单例。`from tmh3_studio.main import app` 与 `uvicorn tmh3_studio.main:app` 仍然可用，
+    只是改为第一次访问 `app` 时才创建（见模块级 __getattr__），import 本模块本身没有副作用。"""
+    global _APP
+    if _APP is None:
+        _APP = create_app()
+    return _APP
+
+
+def __getattr__(name: str) -> FastAPI:
+    if name == "app":
+        return get_app()
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 
 # ==============================================================================
@@ -163,7 +205,7 @@ def main() -> None:
     print("========================================================\n")
     if os.environ.get("TELA_NO_BROWSER") != "1":
         threading.Thread(target=_open_app_window, args=(url,), daemon=True).start()
-    uvicorn.run(app, host="127.0.0.1", port=port, log_level="warning")
+    uvicorn.run(get_app(), host="127.0.0.1", port=port, log_level="warning")
 
 
 if __name__ == "__main__":

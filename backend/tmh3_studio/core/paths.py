@@ -42,9 +42,6 @@ WORKFLOWS_FILE = ROOT_DIR / "workflows.json"
 USERDATA_DIR = ROOT_DIR.parent / ".tela-studio-userdata"
 UI_STATE_FILE = USERDATA_DIR / "ui-state.json"
 
-BIN_DIR.mkdir(parents=True, exist_ok=True)
-for sub in ("images", "videos", "swaps", "uploads", "cache"):
-    (OUTPUT_DIR / sub).mkdir(parents=True, exist_ok=True)
 
 ANSI_RE = re.compile(r"\x1b\[[0-9;?]*[a-zA-Z]|\x1b\].*?(?:\x07|\x1b\\)")
 HUD_UP_RE = re.compile(r"\x1b\[(\d+)A")
@@ -64,7 +61,20 @@ BATCH_DIR = OUTPUT_DIR / "batches"
 # 轻量视频缩略图缓存：前端画廊用 <img> 代替几十个 <video preload="metadata">，
 # 避免布局切换/滚动时浏览器同时解码多路视频造成卡顿。按需生成一次，之后直接命中文件。
 THUMB_DIR = OUTPUT_DIR / ".thumbs"
-try:
-    THUMB_DIR.mkdir(parents=True, exist_ok=True)
-except OSError:
-    pass
+
+OUTPUT_SUBDIRS = ("images", "videos", "swaps", "uploads", "cache")
+
+
+def ensure_runtime_dirs() -> None:
+    """创建运行期目录（bin/、outputs/ 各子目录、缩略图缓存）。
+
+    以前写在模块顶层，任何 `import tmh3_studio.core.paths` 都会在磁盘上建目录（测试、MCP 桥接、
+    脚本里只想读个常量也一样）。现在只在 `create_app()` 时调用一次；幂等，可重复调用。
+    """
+    BIN_DIR.mkdir(parents=True, exist_ok=True)
+    for sub in OUTPUT_SUBDIRS:
+        (OUTPUT_DIR / sub).mkdir(parents=True, exist_ok=True)
+    try:
+        THUMB_DIR.mkdir(parents=True, exist_ok=True)
+    except OSError:
+        pass

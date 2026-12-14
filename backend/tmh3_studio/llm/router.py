@@ -10,7 +10,7 @@ from fastapi import HTTPException
 import requests
 from tmh3_studio.core.config import load_config
 from tmh3_studio.llm.service import _clean_model_output, _ensure_upload_path, _extract_llm_content, _image_to_data_uri, _llm_chat_url, _llm_configured, _llm_headers, _llm_is_local, _llm_models_url, _parse_llm_json, _video_frames_to_data_uri, _vision_error
-from tmh3_studio.schemas import AiWritePromptReq, AnalyzeMediaReq, LlmModelsReq, LlmTestReq, PolishPromptReq
+from tmh3_studio.llm.schemas import AiWritePromptReq, AnalyzeMediaReq, LlmModelsReq, LlmTestReq, PolishPromptReq
 from fastapi import APIRouter
 
 router = APIRouter()

@@ -11,7 +11,7 @@ from fastapi import HTTPException
 from tmh3_studio.core.config import load_config, save_config
 from tmh3_studio.core.system import inspect_nvidia_driver, set_persistent_env_models
 from tmh3_studio.engine.model_registry import flatten_subfolders_with_hardlinks, scan_models_directory
-from tmh3_studio.schemas import ComfySetupReq, DownloadReq, NewbieBootstrapReq, NewbieSetupReq, QuantizeReq
+from tmh3_studio.setup.schemas import ComfySetupReq, DownloadReq, NewbieBootstrapReq, NewbieSetupReq, QuantizeReq
 from tmh3_studio.setup.service import _resolve_comfy_models_dir, _try_copy_cublas_from_paths, _worker_download_models, _worker_fix_all_env, _worker_fix_cublas, _worker_fix_ffmpeg, _worker_quantize_int4
 from tmh3_studio.tasks.manager import TASKS
 from fastapi import APIRouter

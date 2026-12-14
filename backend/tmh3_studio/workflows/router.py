@@ -6,7 +6,7 @@ from typing import Any
 
 from fastapi import HTTPException
 from tmh3_studio.core.config import load_workflows, save_workflows
-from tmh3_studio.schemas import WorkflowDeleteReq, WorkflowResolveReq, WorkflowSaveReq
+from tmh3_studio.workflows.schemas import WorkflowDeleteReq, WorkflowResolveReq, WorkflowSaveReq
 from tmh3_studio.workflows.service import _workflow_resolve_payload
 from fastapi import APIRouter
 from tmh3_studio.responses import WorkflowsResponse

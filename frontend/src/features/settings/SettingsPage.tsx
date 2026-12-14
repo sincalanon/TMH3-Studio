@@ -13,12 +13,18 @@ import { qk, useMcpStatus, useStatus, useVersions } from "@/hooks/queries";
 const TABS = ["常用", "AI 识别", "MCP 配置", "版本"] as const;
 type Tab = (typeof TABS)[number];
 
+type VramPolicy = NonNullable<SettingsReq["vram_policy"]>;
+const VRAM_POLICIES: readonly VramPolicy[] = ["auto", "quality", "speed", "low_vram"];
+/** 配置文件里的值是自由字符串（旧版可能写过别的），不认识的按「自动」处理 */
+const asVramPolicy = (v: string | null | undefined): VramPolicy =>
+  VRAM_POLICIES.includes(v as VramPolicy) ? (v as VramPolicy) : "auto";
+
 function GeneralTab() {
   const { data } = useStatus();
   const qc = useQueryClient();
   const [form, setForm] = useState<SettingsReq>({});
   useEffect(() => {
-    if (data) setForm({ models_dir: data.config.models_dir, vram_policy: data.config.vram_policy });
+    if (data) setForm({ models_dir: data.config.models_dir, vram_policy: asVramPolicy(data.config.vram_policy) });
   }, [data]);
   const save = useMutation({ mutationFn: () => settingsApi.save(form), onSuccess: () => qc.invalidateQueries({ queryKey: qk.status }) });
   return (
@@ -30,7 +36,7 @@ function GeneralTab() {
         </div>
         <div className="field">
           <label>显存策略</label>
-          <select value={form.vram_policy ?? "auto"} onChange={(e) => setForm({ ...form, vram_policy: e.target.value })}>
+          <select value={form.vram_policy ?? "auto"} onChange={(e) => setForm({ ...form, vram_policy: asVramPolicy(e.target.value) })}>
             <option value="auto">自动（按显存匹配）</option>
             <option value="quality">画质优先</option>
             <option value="speed">速度优先</option>

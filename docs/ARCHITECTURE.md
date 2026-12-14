@@ -65,7 +65,9 @@ TMH3-Studio/
 │   ├── tests/                   契约测试 + 假 tela 端到端测试
 │   └── tmh3_studio/
 │       ├── main.py              create_app()：挂路由、依赖注入、静态资源、SPA 回退
-│       ├── schemas.py           全部请求模型（Pydantic）
+│       ├── schemas.py           兼容层：重新导出各模块的请求模型（新代码从 <模块>/schemas.py 导入）
+│       ├── responses.py         高频接口响应模型（extra=allow，无损）
+│       ├── core/choices.py      枚举字段 Literal 类型（规整大小写/空串，非法值 422 中文提示）
 │       ├── core/                paths（根目录解析）、config（配置/方案文件）、system（GPU/CUDA/驱动/内存探测）
 │       ├── engine/              tela CLI 薄封装：flags（参数拼装）、progress（进度解析）、workers（生图/视频/换人）、
 │       │                        swap_prompt、doctor、model_registry、h3_prompt_format

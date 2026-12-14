@@ -10,7 +10,7 @@ from tmh3_studio.core.config import _machine_fingerprint, load_config, save_conf
 from tmh3_studio.core.paths import UI_STATE_FILE, USERDATA_DIR
 from tmh3_studio.core.system import set_persistent_env_models
 from tmh3_studio.engine.model_registry import flatten_subfolders_with_hardlinks
-from tmh3_studio.schemas import SettingsReq, UiStateReq
+from tmh3_studio.settings.schemas import SettingsReq, UiStateReq
 from tmh3_studio.setup.service import _resolve_comfy_models_dir
 from fastapi import APIRouter
 

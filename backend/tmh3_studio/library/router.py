@@ -17,7 +17,7 @@ from fastapi import File, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 from tmh3_studio.core.paths import OUTPUT_DIR, THUMB_DIR
 from tmh3_studio.library.media import probe_media_file
-from tmh3_studio.schemas import DeleteGalleryReq
+from tmh3_studio.library.schemas import DeleteGalleryReq
 from tmh3_studio.tasks.manager import TASKS
 from fastapi import APIRouter
 from tmh3_studio.responses import GalleryResponse, LibraryPage

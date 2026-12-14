@@ -10,7 +10,7 @@ from fastapi import HTTPException, Request
 from tmh3_studio.core.config import load_config
 from tmh3_studio.engine.doctor import run_tela_doctor
 from tmh3_studio.engine.workers import _worker_gen_image, _worker_gen_swap, _worker_gen_video
-from tmh3_studio.schemas import BatchSubmitReq, ImageGenReq, SwapGenReq, SwapPromptPreviewReq, VideoGenReq
+from tmh3_studio.tasks.schemas import BatchSubmitReq, ImageGenReq, SwapGenReq, SwapPromptPreviewReq, VideoGenReq
 from tmh3_studio.tasks.manager import TASKS
 from tmh3_studio.tasks.materials import _missing_material_paths, _req_material_paths
 from tmh3_studio.tasks.runner import _batch_job_kind, _batch_public_state, _request_source
