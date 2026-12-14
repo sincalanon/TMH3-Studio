@@ -20,6 +20,7 @@ from tmh3_studio.library.media import probe_media_file
 from tmh3_studio.schemas import DeleteGalleryReq
 from tmh3_studio.tasks.manager import TASKS
 from fastapi import APIRouter
+from tmh3_studio.responses import GalleryResponse, LibraryPage
 
 router = APIRouter()
 
@@ -188,7 +189,7 @@ def _aspect_label(w: int, h: int) -> str:
     return f"{rw}:{rh}"
 
 
-@router.get("/api/gallery")
+@router.get("/api/gallery", response_model=GalleryResponse, response_model_exclude_unset=True)
 def api_gallery(limit: int = 4) -> dict[str, Any]:
     # 工作台「最近生成的作品」只取最近 N 个（默认 4），新作品自然顶掉旧的
     items: list[dict[str, Any]] = []
@@ -236,7 +237,7 @@ def api_gallery(limit: int = 4) -> dict[str, Any]:
     return {"items": items[:limit]}
 
 
-@router.get("/api/library")
+@router.get("/api/library", response_model=LibraryPage, response_model_exclude_unset=True)
 def api_library(offset: int = 0, limit: int = 24) -> dict[str, Any]:
     """作品库轻量分页接口：只返回展示所需字段，不做 ffprobe / prompt 扫描。
     前端滚动到底加载下一页，避免一次渲染全部作品造成卡顿。"""

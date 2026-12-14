@@ -31,12 +31,15 @@
 - 模型管家新增两个可选 LoRA：`anyflow2_h3_ref2va_33b_4step_bf16` / `anyflow2_h3_t2va_33b_4step_bf16`（各约 2.8 GB，Apache-2.0，HF `sfumato-ai/AnyFlow2-H3-safetensors`）
 
 ### Changed
+- 高频接口补上响应模型（`tmh3_studio/responses.py`）：`/api/status`、`/api/task`、`/api/batch/status`、`/api/batch/list`、`/api/library`、`/api/gallery`、`/api/workflows`、`/api/performance`、`/api/engine/version`。返回内容不变（未声明字段原样透传、不补默认值，测试逐字段比对 handler 原始输出），OpenAPI 里有了完整响应结构
+- 前端响应类型（GenResult / TaskState / StatusResponse / Batch* / Library* / Workflows* / EngineCapabilities 等）改为从 OpenAPI 自动生成，不再手写；作品库分组与队列类型标签补上空值兜底
 - Viggle 权重不再混进视频页 / Ref2VA 的主模型列表（`available_dit`），避免被自动选中后缺 `--preset viggle-remake` 而出错
 - `SlotUpload` 抽成公共组件（视频页与换人页共用），支持视频预览与上传失败提示
 - 推荐 tela 版本改为 **0.5.20**：在 0.5.18 基础上修复中文（非 UTF-8 代码页）Windows 的 Win32 1113 报错（tela #262），RelayVSR 支持 4×（#291）；能力表新增 `upscaler` / `upscaler_x4` / `win_acp_1113`
 - （此前）推荐 tela 版本设为 **0.5.18**（`engine/version.py` 的 `RECOMMENDED_TELA`）：修复 0.5.9 起 32GB 内存电脑每次出片多等 20–30 秒加载文本编码器（tela #190），以及 0.5.16/0.5.17 INT4 主模型 `:branch` LoRA 崩溃（#187）。`/api/engine/version` 新增 `recommended` / `upgrade_recommended` / `anyflow2` / `text_spill_regression` / `branch_lora_crash`；`/api/check-update` 的 tela 项新增 `recommended` / `below_recommended`；`/api/local-versions` 新增 `tela_recommended`
 
 ### Fixed
+- 同一秒内创建的两个批次会拿到相同批次号，后一个把前一个的历史记录和磁盘 json 覆盖掉（例如本地生成紧接着 MCP 提交）；现在同秒内自动加 `-2`、`-3` 后缀
 - `--spark` 在 tela 0.5.x 上被误关（旧代码以为 0.5.0 移除了该参数，源码核实 0.4.37–0.5.8 都在）
 - CHANGELOG 的 `[Unreleased]` 段曾被误插进维护约定引用块，已复位
 - `mcp/bridge.py` 用到 `Any` 却没导入（F821）；清理 `updates/service.py`、`mcp/bridge.py` 未用导入与 `llm/router.py` 无占位 f-string（ruff F 全绿）

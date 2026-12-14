@@ -25,7 +25,7 @@ function JobCard({ it, batchId }: { it: BatchItem; batchId: string }) {
       <div className="row">
         <StatusChip status={it.status} />
         <span className={`chip ${it.source === "mcp" ? "mcp" : ""}`}>{it.source === "mcp" ? "MCP" : "本地"}</span>
-        <span className="chip">{kindLabel[it.kind] ?? it.kind}</span>
+        <span className="chip">{kindLabel[it.kind ?? ""] ?? it.kind}</span>
         <strong style={{ fontSize: 13 }}>{it.label}</strong>
         <span className="spacer" />
         {it.elapsed ? <span className="muted" style={{ fontSize: 12 }}>{it.elapsed}s</span> : null}

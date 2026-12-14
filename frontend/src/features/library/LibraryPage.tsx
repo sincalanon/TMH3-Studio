@@ -89,9 +89,10 @@ export function LibraryPage() {
   const groups = useMemo(() => {
     const m = new Map<string, { item: LibraryItem; idx: number }[]>();
     items.forEach((item, idx) => {
-      const arr = m.get(item.date_key) ?? [];
+      const key = item.date_key ?? ""; // /api/library 每项都有 date_key；/api/gallery 没有
+      const arr = m.get(key) ?? [];
       arr.push({ item, idx });
-      m.set(item.date_key, arr);
+      m.set(key, arr);
     });
     return [...m.entries()];
   }, [items]);

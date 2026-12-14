@@ -21,10 +21,11 @@ from tmh3_studio.llm.service import _llm_configured
 from tmh3_studio.system.service import clean_generated_cache, collect_performance
 from tmh3_studio.tasks.manager import TASKS
 from fastapi import APIRouter
+from tmh3_studio.responses import EngineCapabilities, PerformanceResponse, StatusResponse
 
 router = APIRouter()
 
-@router.get("/api/status")
+@router.get("/api/status", response_model=StatusResponse, response_model_exclude_unset=True)
 def api_status() -> dict[str, Any]:
     cfg = load_config()
     models_path = Path(cfg["models_dir"]) if cfg.get("models_dir") else None
@@ -61,7 +62,7 @@ def api_status() -> dict[str, Any]:
     }
 
 
-@router.get("/api/performance")
+@router.get("/api/performance", response_model=PerformanceResponse, response_model_exclude_unset=True)
 def api_performance() -> dict[str, Any]:
     """顶栏性能条实时数据：CPU / 内存 / 显存。"""
     return collect_performance()
@@ -156,7 +157,7 @@ async def api_logs_stream() -> StreamingResponse:
     return StreamingResponse(event_gen(), media_type="text/event-stream")
 
 
-@router.get("/api/engine/version")
+@router.get("/api/engine/version", response_model=EngineCapabilities, response_model_exclude_unset=True)
 def api_engine_version(refresh: bool = False) -> dict[str, Any]:
     """本机 tela 版本、C ABI 与按版本区分的能力（新增接口，不影响旧 /api/* 路径）。"""
     from tmh3_studio.engine.version import capabilities, detect_tela_version

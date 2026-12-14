@@ -9,7 +9,7 @@
 - ✅ 1a `create_app()` 工厂 + lifespan 替代 `on_event`；`/api/health` 轻量探针；CORS 仅放行 Vite/Tauri 开发源
 - ✅ 1a 根目录可配置（`TMH3_STUDIO_ROOT`）；bootstrap.ps1 / mcp-autostart.ps1 / MCP 桥接路径适配新结构
 - ✅ 1a 测试：54 个旧路由契约测试 + 假 tela CLI 端到端（提交 → 队列 → 产物落盘 → sidecar → 历史）
-- ⬜ 1b 为高频接口补 `response_model`（status / task / batch / library / workflows），前端响应类型改为自动生成
+- ✅ 1b 为高频接口补 `response_model`（status / task / batch / library / workflows / performance / engine/version），前端响应类型改为自动生成；无损（extra=allow + exclude_unset，测试逐字段比对）（2026-12-14）
 - ⬜ 1b `_` 前缀的跨模块函数改为公开命名；`TaskManager` 拆为 Queue（批次）+ Runner（子进程）
 - ⬜ 1b 导入期副作用（mkdir / tela 版本探测）移入 lifespan
 - ⬜ 1b `schemas.py` 按模块拆分；`Literal` 收紧枚举字段（aspect / megapixels / video_submode …）

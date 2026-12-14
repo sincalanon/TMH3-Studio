@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from collections import deque
 import datetime
-import os
 from typing import Any
 
 from fastapi import HTTPException, Request
@@ -17,10 +16,11 @@ from tmh3_studio.tasks.materials import _missing_material_paths, _req_material_p
 from tmh3_studio.tasks.runner import _batch_job_kind, _batch_public_state, _request_source
 from tmh3_studio.workflows.service import _apply_workflow_to_req
 from fastapi import APIRouter
+from tmh3_studio.responses import BatchListResponse, BatchState, TaskState
 
 router = APIRouter()
 
-@router.get("/api/task")
+@router.get("/api/task", response_model=TaskState, response_model_exclude_unset=True)
 def api_task_state() -> dict[str, Any]:
     return {
         "running": TASKS.running,
@@ -92,7 +92,7 @@ def api_batch_submit(req: BatchSubmitReq, request: Request) -> dict[str, Any]:
         raise HTTPException(status_code=400, detail="单次最多 100 个任务")
     if TASKS.running or TASKS.pending or (TASKS.batch_state and TASKS.batch_state.get("status") == "running"):
         raise HTTPException(status_code=409, detail="当前有批次正在执行，请等待完成或先停止")
-    batch_id = datetime.datetime.now().strftime("B%m%d_%H%M%S") + f"_{os.getpid() % 1000:03d}"
+    batch_id = TASKS._new_batch_id()
     items: list[dict[str, Any]] = []
     pending: deque[dict[str, Any]] = deque()
     # 提交前统一校验素材：汇总全部缺失项，一次性返回，避免排队后才发现缺文件
@@ -142,7 +142,7 @@ def api_batch_submit(req: BatchSubmitReq, request: Request) -> dict[str, Any]:
     return {"ok": True, "batch_id": batch_id, "total": len(items)}
 
 
-@router.get("/api/batch/status")
+@router.get("/api/batch/status", response_model=BatchState, response_model_exclude_unset=True)
 def api_batch_status(batch_id: str = "") -> dict[str, Any]:
     with TASKS._batch_lock:
         if batch_id:
@@ -161,7 +161,7 @@ def api_batch_status(batch_id: str = "") -> dict[str, Any]:
     return _batch_public_state(st)
 
 
-@router.get("/api/batch/list")
+@router.get("/api/batch/list", response_model=BatchListResponse, response_model_exclude_unset=True)
 def api_batch_list(
     page: int = 1, page_size: int = 50,
     status: str = "", q: str = "",

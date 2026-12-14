@@ -9,10 +9,11 @@ from tmh3_studio.core.config import load_workflows, save_workflows
 from tmh3_studio.schemas import WorkflowDeleteReq, WorkflowResolveReq, WorkflowSaveReq
 from tmh3_studio.workflows.service import _workflow_resolve_payload
 from fastapi import APIRouter
+from tmh3_studio.responses import WorkflowsResponse
 
 router = APIRouter()
 
-@router.get("/api/workflows")
+@router.get("/api/workflows", response_model=WorkflowsResponse, response_model_exclude_unset=True)
 def api_workflows_list() -> dict[str, Any]:
     return load_workflows()
 

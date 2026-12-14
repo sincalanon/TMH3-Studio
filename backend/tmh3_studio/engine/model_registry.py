@@ -504,11 +504,12 @@ def scan_models_directory(models_dir: Path | None) -> dict[str, Any]:
         "available_dit": [],
         "incompatible_dit": [],
         "available_loras": [],
-        "available_upscales": [],
-        "available_viggle": [],  # Viggle Remake 换人主模型（不混进普通 H3 主模型列表）  # RelayVSR 档位（"x2"/"x4"），DiT 与 Flash VAE 都在才算
+        "available_upscales": [],  # RelayVSR 档位（"x2"/"x4"），DiT 与 Flash VAE 都在才算
+        "available_viggle": [],  # Viggle Remake 换人主模型（不混进普通 H3 主模型列表）
         "ready_for_image": False,
         "ready_for_video": False,
         "ready_for_swap": False,
+        "ready_for_viggle": False,
     }
     if not models_dir or not models_dir.is_dir():
         for item in MODEL_CATALOG:

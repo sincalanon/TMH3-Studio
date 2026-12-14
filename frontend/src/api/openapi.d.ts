@@ -1047,6 +1047,42 @@ export interface components {
              */
             guide_video: string;
         };
+        /** BatchItem */
+        BatchItem: {
+            /** Id */
+            id: string;
+            /** Index */
+            index: number;
+            /** Label */
+            label: string;
+            /** Workflow */
+            workflow: string | null;
+            /** Status */
+            status: string;
+            /** Error */
+            error: string | null;
+            /** Elapsed */
+            elapsed: number | null;
+            result: components["schemas"]["GenResult"] | null;
+            /** Result Exists */
+            result_exists: boolean;
+            /** Params */
+            params: {
+                [key: string]: unknown;
+            };
+            /** Retry Of */
+            retry_of: string | null;
+            /** Progress */
+            progress: number;
+            /** Progress Stage */
+            progress_stage: string | null;
+            /** Source */
+            source: string;
+            /** Kind */
+            kind: string | null;
+        } & {
+            [key: string]: unknown;
+        };
         /** BatchJobReq */
         BatchJobReq: {
             /**
@@ -1082,6 +1118,40 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        /** BatchListResponse */
+        BatchListResponse: {
+            /** Batches */
+            batches: components["schemas"]["BatchSummary"][];
+            /** Total */
+            total: number;
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+            /** Has More */
+            has_more: boolean;
+        } & {
+            [key: string]: unknown;
+        };
+        /** BatchState */
+        BatchState: {
+            /** Batch Id */
+            batch_id: string;
+            /** Status */
+            status: string;
+            /** Total */
+            total: number;
+            /** Items */
+            items: components["schemas"]["BatchItem"][];
+            /** Created At */
+            created_at?: string | null;
+            /** Finished At */
+            finished_at?: string | null;
+            /** On Error */
+            on_error?: string | null;
+        } & {
+            [key: string]: unknown;
+        };
         /** BatchSubmitReq */
         BatchSubmitReq: {
             /** Jobs */
@@ -1092,6 +1162,29 @@ export interface components {
              */
             on_error: string;
         };
+        /** BatchSummary */
+        BatchSummary: {
+            /** Batch Id */
+            batch_id: string;
+            /** Status */
+            status: string;
+            /** Total */
+            total: number;
+            /** Done */
+            done: number;
+            /** Failed */
+            failed: number;
+            /** Cancelled */
+            cancelled: number;
+            /** Created At */
+            created_at: string | null;
+            /** Finished At */
+            finished_at: string | null;
+            /** Is Current */
+            is_current: boolean;
+        } & {
+            [key: string]: unknown;
+        };
         /** Body_api_upload_file_api_upload_post */
         Body_api_upload_file_api_upload_post: {
             /**
@@ -1100,10 +1193,39 @@ export interface components {
              */
             file: string;
         };
+        /** CatalogEntry */
+        CatalogEntry: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Category */
+            category: string;
+            /** Filename */
+            filename: string;
+            /** Installed */
+            installed: boolean;
+            /**
+             * Matched File
+             * @default
+             */
+            matched_file: string;
+            /** Size Gb */
+            size_gb?: number | null;
+        } & {
+            [key: string]: unknown;
+        };
         /** ComfySetupReq */
         ComfySetupReq: {
             /** Path */
             path: string;
+        };
+        /** CpuPerf */
+        CpuPerf: {
+            /** Percent */
+            percent: number;
+        } & {
+            [key: string]: unknown;
         };
         /** DeleteGalleryReq */
         DeleteGalleryReq: {
@@ -1112,10 +1234,155 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** DoctorInfo */
+        DoctorInfo: {
+            /** Gpu Name */
+            gpu_name?: string | null;
+            /** Vram Total Gb */
+            vram_total_gb?: number | null;
+            /** Vram Free Gb */
+            vram_free_gb?: number | null;
+            /** Vram Tier */
+            vram_tier?: string | number | null;
+            /** Ram Total Gb */
+            ram_total_gb?: number | null;
+        } & {
+            [key: string]: unknown;
+        };
         /** DownloadReq */
         DownloadReq: {
             /** Model Ids */
             model_ids: string[];
+        };
+        /** DriverInfo */
+        DriverInfo: {
+            /** Has Gpu */
+            has_gpu?: boolean | null;
+            /** Gpu Name */
+            gpu_name?: string | null;
+            /** Driver Version */
+            driver_version?: string | null;
+            /** Vram Total Gb */
+            vram_total_gb?: number | null;
+            /** Driver Ok */
+            driver_ok?: boolean | null;
+            /** Message */
+            message?: string | null;
+        } & {
+            [key: string]: unknown;
+        };
+        /** EngineCapabilities */
+        EngineCapabilities: {
+            /** Ok */
+            ok: boolean;
+            /** Source */
+            source: string;
+            /** Version */
+            version: string;
+            /** Abi */
+            abi: number | null;
+            /** Multi Ref Video */
+            multi_ref_video: boolean;
+            /** Max Ref Videos */
+            max_ref_videos: number;
+            /** Max Ref Images */
+            max_ref_images: number;
+            /** Per Video Megapixels */
+            per_video_megapixels: boolean;
+            /** Codec Motion Fix */
+            codec_motion_fix: boolean;
+            /** Codec Ref Lora Required */
+            codec_ref_lora_required: boolean;
+            /** Spark */
+            spark: boolean;
+            /** Recommended */
+            recommended: string;
+            /** Upgrade Recommended */
+            upgrade_recommended: boolean;
+            /** Anyflow2 */
+            anyflow2: boolean;
+            /** Text Spill Regression */
+            text_spill_regression: boolean;
+            /** Branch Lora Crash */
+            branch_lora_crash: boolean;
+            /** Upscaler */
+            upscaler: boolean;
+            /** Upscaler X4 */
+            upscaler_x4: boolean;
+            /** Win Acp 1113 */
+            win_acp_1113: boolean;
+            /** Notes */
+            notes: string[];
+        } & {
+            [key: string]: unknown;
+        };
+        /** EnvInfo */
+        EnvInfo: {
+            /** Root Dir */
+            root_dir: string;
+            /** Ram Total Gb */
+            ram_total_gb: number | null;
+            /** Tela Exe Ok */
+            tela_exe_ok: boolean;
+            /** Cublas Ok */
+            cublas_ok: boolean;
+            /** Cuda Missing Dlls */
+            cuda_missing_dlls: string[];
+            driver: components["schemas"]["DriverInfo"];
+            /** Ffmpeg Ok */
+            ffmpeg_ok: boolean;
+            /** Ffmpeg Path */
+            ffmpeg_path: string | null;
+            doctor: components["schemas"]["DoctorInfo"];
+            /**
+             * Drives
+             * @default []
+             */
+            drives: unknown[];
+        } & {
+            [key: string]: unknown;
+        };
+        /** GalleryResponse */
+        GalleryResponse: {
+            /** Items */
+            items: components["schemas"]["LibraryItem"][];
+        } & {
+            [key: string]: unknown;
+        };
+        /** GenResult */
+        GenResult: {
+            /** Kind */
+            kind: string;
+            /** Url */
+            url: string;
+            /** Name */
+            name: string;
+            /** Orig Url */
+            orig_url?: string | null;
+            /** Engine */
+            engine?: string | null;
+            /** Size */
+            size?: string | null;
+            /** Gen Seconds */
+            gen_seconds?: number | null;
+            /** Start Time Str */
+            start_time_str?: string | null;
+            /** Model */
+            model?: string | null;
+            /** Ratio */
+            ratio?: string | null;
+            /** Prompt */
+            prompt?: string | null;
+            /** Seed */
+            seed?: number | string | null;
+            /** Steps */
+            steps?: number | string | null;
+            /** Lora */
+            lora?: string | null;
+            /** Duration */
+            duration?: number | null;
+        } & {
+            [key: string]: unknown;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -1189,6 +1456,48 @@ export interface components {
              */
             extra_args: string;
         };
+        /** LibraryItem */
+        LibraryItem: {
+            /** Kind */
+            kind: string;
+            /** Name */
+            name: string;
+            /** Url */
+            url: string;
+            /** Thumb Url */
+            thumb_url: string;
+            /** Mtime */
+            mtime: number;
+            /** Time Str */
+            time_str: string;
+            /** Date Key */
+            date_key?: string | null;
+            /** Orig Url */
+            orig_url?: string | null;
+            /** Size Mb */
+            size_mb?: number | null;
+            /** Start Time Str */
+            start_time_str?: string | null;
+            /** Prompt */
+            prompt?: string | null;
+            /** Duration */
+            duration?: number | null;
+        } & {
+            [key: string]: unknown;
+        };
+        /** LibraryPage */
+        LibraryPage: {
+            /** Items */
+            items: components["schemas"]["LibraryItem"][];
+            /** Total */
+            total: number;
+            /** Offset */
+            offset: number;
+            /** Limit */
+            limit: number;
+        } & {
+            [key: string]: unknown;
+        };
         /** LlmModelsReq */
         LlmModelsReq: {
             /**
@@ -1235,6 +1544,89 @@ export interface components {
              */
             mode: string;
         };
+        /** MemPerf */
+        MemPerf: {
+            /** Used Gb */
+            used_gb: number;
+            /** Total Gb */
+            total_gb: number;
+            /** Percent */
+            percent: number;
+        } & {
+            [key: string]: unknown;
+        };
+        /** ModelEntry */
+        ModelEntry: {
+            /** Filename */
+            filename: string;
+            /** Role */
+            role?: string | null;
+            /** Size Gb */
+            size_gb?: number | null;
+            /** Precision */
+            precision?: string | null;
+        } & {
+            [key: string]: unknown;
+        };
+        /** ModelsScan */
+        ModelsScan: {
+            /** Models Dir */
+            models_dir: string;
+            /** Exists */
+            exists: boolean;
+            /**
+             * Catalog
+             * @default []
+             */
+            catalog: components["schemas"]["CatalogEntry"][];
+            /**
+             * Available Dit
+             * @default []
+             */
+            available_dit: components["schemas"]["ModelEntry"][];
+            /**
+             * Incompatible Dit
+             * @default []
+             */
+            incompatible_dit: components["schemas"]["ModelEntry"][];
+            /**
+             * Available Loras
+             * @default []
+             */
+            available_loras: components["schemas"]["ModelEntry"][];
+            /**
+             * Available Upscales
+             * @default []
+             */
+            available_upscales: string[];
+            /**
+             * Available Viggle
+             * @default []
+             */
+            available_viggle: components["schemas"]["ModelEntry"][];
+            /**
+             * Ready For Image
+             * @default false
+             */
+            ready_for_image: boolean;
+            /**
+             * Ready For Video
+             * @default false
+             */
+            ready_for_video: boolean;
+            /**
+             * Ready For Swap
+             * @default false
+             */
+            ready_for_swap: boolean;
+            /**
+             * Ready For Viggle
+             * @default false
+             */
+            ready_for_viggle: boolean;
+        } & {
+            [key: string]: unknown;
+        };
         /** NewbieBootstrapReq */
         NewbieBootstrapReq: {
             /** Path */
@@ -1249,6 +1641,18 @@ export interface components {
         NewbieSetupReq: {
             /** Path */
             path: string;
+        };
+        /** PerformanceResponse */
+        PerformanceResponse: {
+            cpu: components["schemas"]["CpuPerf"];
+            memory: components["schemas"]["MemPerf"];
+            vram: components["schemas"]["VramPerf"];
+            /** Time */
+            time: string;
+            /** Cached */
+            cached: boolean;
+        } & {
+            [key: string]: unknown;
         };
         /** PolishPromptReq */
         PolishPromptReq: {
@@ -1321,6 +1725,38 @@ export interface components {
             llm_model?: string | null;
             /** Llm Auto Analyze */
             llm_auto_analyze?: boolean | null;
+        };
+        /** StatusResponse */
+        StatusResponse: {
+            config: components["schemas"]["StudioConfig"];
+            /** Llm Enabled */
+            llm_enabled: boolean;
+            env: components["schemas"]["EnvInfo"];
+            models: components["schemas"]["ModelsScan"];
+            task: components["schemas"]["TaskState"];
+        } & {
+            [key: string]: unknown;
+        };
+        /** StudioConfig */
+        StudioConfig: {
+            /** Onboarding Done */
+            onboarding_done: boolean;
+            /** User Mode */
+            user_mode: string;
+            /** Models Dir */
+            models_dir: string;
+            /** Vram Policy */
+            vram_policy: string;
+            /** Llm Api Base */
+            llm_api_base: string;
+            /** Llm Api Key */
+            llm_api_key: string;
+            /** Llm Model */
+            llm_model: string;
+            /** Llm Auto Analyze */
+            llm_auto_analyze: boolean;
+        } & {
+            [key: string]: unknown;
         };
         /** SwapGenReq */
         SwapGenReq: {
@@ -1519,6 +1955,22 @@ export interface components {
              */
             pin_frame: number;
         };
+        /** TaskState */
+        TaskState: {
+            /** Running */
+            running: boolean;
+            /** Task Type */
+            task_type: string;
+            /** Title */
+            title: string;
+            /** Progress Text */
+            progress_text: string;
+            /** Last Error */
+            last_error: string;
+            last_result: components["schemas"]["GenResult"] | null;
+        } & {
+            [key: string]: unknown;
+        };
         /** UiStateReq */
         UiStateReq: {
             /**
@@ -1654,10 +2106,48 @@ export interface components {
              */
             upscale: string;
         };
+        /** VramPerf */
+        VramPerf: {
+            /** Used Gb */
+            used_gb: number;
+            /** Total Gb */
+            total_gb: number;
+            /** Percent */
+            percent: number;
+            /** Gpu Name */
+            gpu_name: string;
+            /** Has Gpu */
+            has_gpu: boolean;
+        } & {
+            [key: string]: unknown;
+        };
         /** WorkflowDeleteReq */
         WorkflowDeleteReq: {
             /** Name */
             name: string;
+        };
+        /** WorkflowPreset */
+        WorkflowPreset: {
+            /** Label */
+            label?: string | null;
+            /** Kind */
+            kind?: string | null;
+            /** Checkpoint */
+            checkpoint?: string | null;
+            /** Loras */
+            loras?: {
+                [key: string]: unknown;
+            }[] | null;
+            /** Defaults */
+            defaults?: {
+                [key: string]: unknown;
+            } | null;
+            /** Engine */
+            engine?: {
+                [key: string]: unknown;
+            } | null;
+        } & {
+            [key: string]: unknown;
         };
         /** WorkflowResolveReq */
         WorkflowResolveReq: {
@@ -1679,6 +2169,17 @@ export interface components {
             config: {
                 [key: string]: unknown;
             };
+        };
+        /** WorkflowsResponse */
+        WorkflowsResponse: {
+            /** Version */
+            version?: number | null;
+            /** Workflows */
+            workflows: {
+                [key: string]: components["schemas"]["WorkflowPreset"];
+            };
+        } & {
+            [key: string]: unknown;
         };
     };
     responses: never;
@@ -1704,9 +2205,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["StatusResponse"];
                 };
             };
         };
@@ -1726,9 +2225,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["PerformanceResponse"];
                 };
             };
         };
@@ -1858,9 +2355,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["EngineCapabilities"];
                 };
             };
             /** @description Validation Error */
@@ -1889,9 +2384,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["TaskState"];
                 };
             };
         };
@@ -2040,9 +2533,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["BatchState"];
                 };
             };
             /** @description Validation Error */
@@ -2076,9 +2567,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["BatchListResponse"];
                 };
             };
             /** @description Validation Error */
@@ -2356,9 +2845,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["GalleryResponse"];
                 };
             };
             /** @description Validation Error */
@@ -2390,9 +2877,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["LibraryPage"];
                 };
             };
             /** @description Validation Error */
@@ -2511,9 +2996,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["WorkflowsResponse"];
                 };
             };
         };

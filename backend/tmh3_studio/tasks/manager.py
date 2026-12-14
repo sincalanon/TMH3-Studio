@@ -61,6 +61,19 @@ class TaskManager:
             raise RuntimeError("batch_runner 未注入（请通过 create_app() 启动后端）")
         return self.batch_runner
 
+    def _new_batch_id(self) -> str:
+        """批次号 B<月日_时分秒>_<pid 后三位>；同一秒内再建批次时加 -2、-3…，避免覆盖历史批次。
+
+        以前只精确到秒：同一秒里先后两次提交（例如本地生成紧接着 MCP 提交）会拿到同一个批次号，
+        后者把前者的历史记录和磁盘 json 整个覆盖掉。
+        """
+        base = datetime.datetime.now().strftime("B%m%d_%H%M%S") + f"_{os.getpid() % 1000:03d}"
+        cur = (self.batch_state or {}).get("batch_id", "")
+        bid, n = base, 2
+        while bid in self.batch_history or bid == cur or (BATCH_DIR / f"{bid}.json").is_file():
+            bid, n = f"{base}-{n}", n + 1
+        return bid
+
     def _new_job_id(self) -> str:
         """生成全局唯一任务 ID：Q<时分秒微秒>_<递增序号>。
 
@@ -194,7 +207,7 @@ class TaskManager:
         """
         with self._batch_lock:
             jid = self._new_job_id()
-            bid = datetime.datetime.now().strftime("B%m%d_%H%M%S") + f"_{os.getpid() % 1000:03d}"
+            bid = self._new_batch_id()
             item = {
                 "id": jid, "index": 1,
                 "label": entry.get("label") or title,
@@ -606,7 +619,7 @@ class TaskManager:
             if is_active:
                 target = cur
             else:
-                new_bid = datetime.datetime.now().strftime("B%m%d_%H%M%S") + f"_{os.getpid() % 1000:03d}"
+                new_bid = self._new_batch_id()
                 target = {
                     "batch_id": new_bid, "status": "running", "on_error": "continue",
                     "created_at": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
