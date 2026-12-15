@@ -52,7 +52,7 @@ class VideoGenReq(BaseModel):
     lora: str = "auto"
     loras: list[LoraSpec] = []  # 多 LoRA（工作流预设用），非空时优先于单 lora
     prompt: str
-    video_submode: VideoSubmode = "standard"  # standard | multiref | fl2va
+    video_submode: VideoSubmode = "standard"  # standard | multiref | fl2va | extend（视频续写，tela ≥ 0.5.21）
     ref_image: str = ""
     ref_items: list[str] = []  # Mixed multi-modal refs: images (<Picture N>), videos (<Video N>), audio (<Audio N>)
     ref_items_mp: list[str] = []  # 与 ref_items 等长的可选分辨率（如 "0.23mp"），空串 = 自动；视频即 --ref clip.mp4:Xmp
@@ -67,6 +67,11 @@ class VideoGenReq(BaseModel):
     engine: dict = {}  # 引擎参数覆盖（来自工作流预设）
     extra_args: str = ""
     accel: AccelMode = "auto"  # auto = 按 LoRA 自动 | anyflow2 = NVIDIA AnyFlow 2.0 四步加速（tela ≥ 0.5.6）
+    # ---- 视频续写（video_submode=extend）：接着 extend_video 的结尾继续生成，seconds = 新增时长 ----
+    extend_video: str = ""  # 原视频：本地绝对路径，或作品库里的 /outputs/videos|swaps|uploads/xxx.mp4
+    extend_anchor_frames: int = 0  # 衔接段帧数（取原视频末尾），0 = 自动 39 帧（约 1.6 秒）
+    extend_keep_audio: bool = True  # 衔接段同时锁定原视频的声音（原视频无音轨时自动关闭）
+    extend_join: bool = True  # 生成后把「原视频 + 续写」拼成完整版（需 FFmpeg）
     upscale: UpscaleMode = "off"  # off | x2 | x4：生成后用 RelayVSR 超分（x2 需 tela ≥ 0.5.19，x4 需 ≥ 0.5.20）
 
 

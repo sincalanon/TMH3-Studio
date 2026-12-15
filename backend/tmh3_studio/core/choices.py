@@ -34,7 +34,7 @@ IMAGE_MEGAPIXELS = ("4mp", "8mp", "16mp")
 
 Aspect = choice(*IMAGE_ASPECTS, empty_to="9:16")
 Megapixels = choice(*IMAGE_MEGAPIXELS, empty_to="4mp")
-VideoSubmode = choice("standard", "multiref", "fl2va", empty_to="standard")
+VideoSubmode = choice("standard", "multiref", "fl2va", "extend", empty_to="standard")
 VideoAudioMode = choice("generate", "forced", "custom_file", "none", empty_to="generate")
 SwapAudioMode = choice("auto", "forced", "generate", "none", empty_to="auto")
 SwapEngine = choice("ref2va", "viggle", empty_to="ref2va")

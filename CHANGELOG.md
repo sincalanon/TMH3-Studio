@@ -18,6 +18,8 @@
 > 新改动追加在这里（按 Added / Changed / Fixed / Removed 分类，每条一行）。
 
 ### Added
+- 视频页新增「🎞 视频续写」（需 tela ≥ 0.5.21 的 `--extend`）：从作品库挑一段已有视频或上传一段，写续写描述、选新增时长，接着它的结尾继续生成，画面和声音无缝衔接。默认取原视频最后 39 帧（约 1.6 秒）作衔接段（可选 90 / 141 帧），画幅分辨率沿用原视频；生成后默认用 FFmpeg 拼成「原视频 + 续写」完整版（续写段单独保留）。tela 低于 0.5.21 时按钮灰掉并提示升级，接口返回 400。`/api/generate/video` 新增 `video_submode=extend` 与 `extend_video / extend_anchor_frames / extend_keep_audio / extend_join` 字段，其余模式行为不变；MCP `tela_generate_video` 同步新增可选参数
+- `GET /api/engine/version` 新增 `extend`、`oneshot_text_resident` 两个字段；tela 0.5.21 时提示其已知问题 #385（单次出片文本编码器约 15 GB 常驻内存，32 GB 及以下内存可能变慢）。推荐版本仍为 0.5.20
 - 视频生成页（React）：多参模式支持多段参考视频（≤16 段，tela ≥ 0.4.36），可上传 / 拖拽或 ↑↓ 排序 / 删除，每段可单独设送入分辨率（`--ref clip.mp4:0.23mp`），顺序即 `<Video N>` 编号
 - `VideoGenReq.ref_items_mp`（可选，与 `ref_items` 等长）；新接口 `GET /api/engine/version`（tela 版本 / ABI / 能力）
 - `engine/version.py`、`engine/refs.py`：按检测到的 tela 版本选择能力；假 tela 支持 0.4.x / 0.5.x 两种外观

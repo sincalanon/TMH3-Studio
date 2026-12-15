@@ -61,6 +61,20 @@ def api_gen_image(req: ImageGenReq, request: Request) -> dict[str, Any]:
 @router.post("/api/generate/video")
 def api_gen_video(req: VideoGenReq, request: Request) -> dict[str, Any]:
     source = _request_source(request)
+    if req.video_submode == "extend":
+        # 视频续写：版本不够直接 400（前端已灰掉，这里兜住 MCP / 脚本调用）；作品库 URL 换成本地路径
+        from tmh3_studio.engine.extend import resolve_extend_source
+        from tmh3_studio.engine.version import EXTEND_MIN_TELA, capabilities
+
+        caps = capabilities()
+        if not caps.extend:
+            raise HTTPException(status_code=400, detail=f"视频续写需要 tela ≥ {EXTEND_MIN_TELA}，当前为 {caps.version or '未知版本'}，请先升级 tela")
+        if not req.extend_video.strip():
+            raise HTTPException(status_code=400, detail="请先选择或上传要续写的原视频")
+        try:
+            req.extend_video = resolve_extend_source(req.extend_video)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
     # 提交前校验素材：缺文件直接 400 拒绝，不占显存、不产生注定失败的任务
     missing = _missing_material_paths(_req_material_paths(req))
     if missing:
@@ -71,7 +85,9 @@ def api_gen_video(req: VideoGenReq, request: Request) -> dict[str, Any]:
         raise HTTPException(status_code=400, detail="请先配置模型目录")
     doc = run_tela_doctor(cfg["models_dir"])
     refs = list(req.ref_items or []) + ([req.ref_image] if req.ref_image else [])
-    title = f"生成 {req.seconds} 秒有声视频"
+    title = f"续写 {req.seconds} 秒视频" if req.video_submode == "extend" else f"生成 {req.seconds} 秒有声视频"
+    if req.video_submode == "extend":
+        refs = [req.extend_video]
     queue_entry = {
         "label": title, "kind": "video", "source": source,
         "payload": {"workflow": req.workflow, "prompt": req.prompt, "refs": refs},

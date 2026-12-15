@@ -37,6 +37,9 @@ class GenResult(_Open):
     steps: int | str | None = None
     lora: str | None = None
     duration: Num | None = None
+    extend_clip_url: str | None = None  # 视频续写：tela 直接输出的续写段（含衔接的末尾几帧）
+    extend_source_url: str | None = None  # 视频续写：原视频
+    extend_joined: bool | None = None  # 视频续写：url 是否为「原视频 + 续写」拼好的完整版
 
 
 class TaskState(_Open):
@@ -173,6 +176,8 @@ class EngineCapabilities(_Open):
     upscaler: bool
     upscaler_x4: bool
     win_acp_1113: bool
+    extend: bool  # tela ≥ 0.5.21：视频续写（--extend）
+    oneshot_text_resident: bool  # tela 0.5.21：文本编码器常驻内存（#385）
     notes: list[str]
 
 

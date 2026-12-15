@@ -24,6 +24,15 @@
 - v0.5.18 的 render CLI 与 0.5.1 兼容：参数键只增不减（--ref 新增可选 `:w<spec>` 窗口范围），
   参考素材扩展名白名单不变，--first-frame / --last-frame / --spark / --preview / --crf 均在。
 
+2026-12-15 补充（对照 v0.5.21 发布说明、PR #327 / #369 与 docs/cli.md §9b 核实）：
+- v0.5.21 起：`--extend <clip>[:<frames>][:at=<idx>][:no-audio][:soft]` 视频续写。默认把 clip 的画面和声音
+  按 mask-bridge 锁在输出的第 0 帧起，再接着生成剩下的帧；锁定长度须在 `5+17k` 帧（带声音时 `39+51k`）上，
+  `--frames` 是含锁定段在内的总帧数；不给 `--size/--megapixels` 时沿用 clip 自身尺寸（PR #369）。
+  不能与 `--dub` 同用，默认锁定模式不能与 `--canvas` 同用。
+- v0.5.21 已知问题（issue #385，修复 #387 合入 main 但未发版）：单次 CLI 出片时 Qwen3-VL 文本编码器
+  （约 14.9 GB）一直留在内存里，24–32 GB 内存的电脑会换页 / 权重溢出变慢；另 #386 `--quant text=int4`
+  渲染时并不读 pull 下来的 int4 文件（我们不传 text=int4，不受影响）。所以推荐版本仍为 0.5.20。
+
 所以适配策略是「按检测到的版本选择能力」，而不是两套命令行。
 """
 from __future__ import annotations
@@ -42,6 +51,7 @@ RECOMMENDED_TELA = "0.5.20"  # 推荐版本：含 0.5.18 的 32GB 加载修复�
 ANYFLOW2_MIN_TELA = "0.5.6"
 UPSCALER_MIN_TELA = "0.5.19"  # --upscaler relayvsr（2×）
 UPSCALER_X4_MIN_TELA = "0.5.20"  # relayvsr-x4
+EXTEND_MIN_TELA = "0.5.21"  # --extend 视频续写
 
 _VERSION_RE = re.compile(r"tela\s+v?(\d+\.\d+(?:\.\d+)?)(?:\s*\(abi\s*v?(\d+)\))?", re.I)
 
@@ -92,6 +102,8 @@ class TelaCapabilities:
     upscaler: bool = False  # v0.5.19+ RelayVSR 2× 超分
     upscaler_x4: bool = False  # v0.5.20+ RelayVSR 4× 超分
     win_acp_1113: bool = False  # < 0.5.20：中文 Windows 上可能报 Win32 1113
+    extend: bool = False  # v0.5.21+ --extend 视频续写
+    oneshot_text_resident: bool = False  # 0.5.21：单次出片文本编码器常驻内存（#385）
     notes: list[str] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
@@ -160,6 +172,10 @@ def capabilities(v: TelaVersion | None = None) -> TelaCapabilities:
     win_1113 = cur < (0, 5, 20)
     if win_1113 and os.name == "nt":
         notes.append(f"tela {v.version or '(未知版本)'} 在中文 Windows 上可能报 Win32 1113 错误，升级到 {RECOMMENDED_TELA} 可修复")
+    resident = cur == (0, 5, 21)
+    if resident:
+        notes.append("tela 0.5.21 单次出片时会把约 15 GB 的文本编码器一直留在内存（官方 #385，修复未发版），"
+                     "32 GB 及以下内存的电脑可能明显变慢；不用视频续写时建议继续用 " + RECOMMENDED_TELA)
     upgrade = cur < ver_tuple(RECOMMENDED_TELA)
     return TelaCapabilities(
         version=v.version,
@@ -179,6 +195,8 @@ def capabilities(v: TelaVersion | None = None) -> TelaCapabilities:
         upscaler=v.at_least(UPSCALER_MIN_TELA),
         upscaler_x4=v.at_least(UPSCALER_X4_MIN_TELA),
         win_acp_1113=win_1113,
+        extend=v.at_least(EXTEND_MIN_TELA),
+        oneshot_text_resident=resident,
         notes=notes,
     )
 

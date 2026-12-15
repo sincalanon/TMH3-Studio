@@ -6,7 +6,8 @@ import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import type { UploadResponse } from "@/api/types";
 
-export type VideoSubmode = "standard" | "multiref" | "fl2va";
+/** extend = 视频续写（tela ≥ 0.5.21 的 --extend） */
+export type VideoSubmode = "standard" | "multiref" | "fl2va" | "extend";
 export type AudioMode = "generate" | "forced" | "custom_file" | "none";
 /** 采样加速：auto = 按 LoRA 自动；anyflow2 = NVIDIA AnyFlow 2.0 四步（tela ≥ 0.5.6） */
 export type Accel = "auto" | "anyflow2";
@@ -26,6 +27,12 @@ interface VideoDraft {
   first: UploadResponse | null; // 首尾帧
   last: UploadResponse | null;
   audioFile: UploadResponse | null;
+  /** 视频续写：原视频（上传或从作品库选；作品库的 path 即 /outputs/... URL，服务端负责换成本地路径） */
+  extendSrc: UploadResponse | null;
+  /** 衔接段帧数：0 = 自动 39 帧（约 1.6 秒），可选 90 / 141 */
+  extendAnchor: number;
+  extendKeepAudio: boolean;
+  extendJoin: boolean;
   ratio: string;
   res: number;
   seconds: number;
@@ -45,12 +52,16 @@ interface VideoDraft {
 
 const initial = {
   submode: "standard" as VideoSubmode,
-  prompts: { standard: "", multiref: "", fl2va: "" },
+  prompts: { standard: "", multiref: "", fl2va: "", extend: "" },
   refImage: null,
   refs: [] as RefItem[],
   first: null,
   last: null,
   audioFile: null,
+  extendSrc: null,
+  extendAnchor: 0,
+  extendKeepAudio: true,
+  extendJoin: true,
   ratio: "16:9",
   res: 360,
   seconds: 5,

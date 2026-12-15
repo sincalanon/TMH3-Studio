@@ -308,7 +308,8 @@ IMAGE_KEYS = ["checkpoint", "lora", "prompt", "aspect", "megapixels", "ref_image
               "ref_images", "steps", "seed", "extra_args"]
 VIDEO_KEYS = ["checkpoint", "lora", "prompt", "video_submode", "ref_image", "ref_items",
               "first_frame", "last_frame", "audio_file", "size", "seconds", "steps",
-              "audio_mode", "seed", "extra_args", "accel", "upscale"]
+              "audio_mode", "seed", "extra_args", "accel", "upscale",
+              "extend_video", "extend_anchor_frames", "extend_keep_audio", "extend_join"]
 SWAP_KEYS = ["checkpoint", "lora", "use_codecopsd", "role_image", "extra_ref_images",
              "guide_video", "role_desc", "target_desc", "custom_prompt", "char_type",
              "prompt_style", "is_turnaround", "keep_bg", "blur_mode", "guide_mp",
@@ -743,7 +744,11 @@ TOOLS = [
                 "prompt": {"type": "string", "description": "视频画面描述"},
                 "seconds": {"type": "integer", "description": "时长秒数，默认 5；15 秒多镜头一次提交 15，不要拆成 3 段分别生成"},
                 "size": {"type": "string", "description": "分辨率如 1280x704；默认交给中台"},
-                "video_submode": {"type": "string", "description": "视频子模式，默认 standard"},
+                "video_submode": {"type": "string", "description": "视频子模式，默认 standard；extend = 视频续写（接着 extend_video 的结尾继续生成，seconds 为新增时长，需 tela ≥ 0.5.21）"},
+                "extend_video": {"type": "string", "description": "视频续写的原视频 path（video_submode=extend 时必填）"},
+                "extend_anchor_frames": {"type": "integer", "description": "续写衔接段帧数，取原视频末尾，0 = 自动 39 帧"},
+                "extend_keep_audio": {"type": "boolean", "description": "衔接段同时锁定原视频声音，默认 true"},
+                "extend_join": {"type": "boolean", "description": "生成后拼成「原视频 + 续写」完整版，默认 true"},
                 "ref_image": {"type": "string", "description": "参考图 path"},
                 "ref_items": {"type": "array", "items": {"type": "string"}, "description": "多个参考素材 path"},
                 "first_frame": {"type": "string", "description": "首帧图 path"},

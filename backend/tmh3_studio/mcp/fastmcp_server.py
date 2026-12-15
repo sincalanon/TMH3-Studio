@@ -172,9 +172,10 @@ def tela_generate_video(
     steps: int = 0,
     seed: int = -1,
     extra_args: str = "",
+    extend_video: str = "",
     wait_seconds: int = WAIT_DEFAULT,
 ) -> Dict[str, Any]:
-    """生成视频并等待完成。video_submode 可选 standard/multiref/fl2va；ref_items 为图片/视频/音频绝对路径列表，按顺序对应 <Picture N>/<Video N>/<Audio N>。"""
+    """生成视频并等待完成。video_submode 可选 standard/multiref/fl2va/extend（extend = 接着 extend_video 结尾续写，seconds 为新增时长，需 tela ≥ 0.5.21）；ref_items 为图片/视频/音频绝对路径列表，按顺序对应 <Picture N>/<Video N>/<Audio N>。"""
     payload = {
         "prompt": prompt,
         "video_submode": video_submode,
@@ -189,6 +190,8 @@ def tela_generate_video(
         "seed": seed,
         "extra_args": extra_args,
     }
+    if extend_video:
+        payload["extend_video"] = extend_video
     return _start(payload, "/api/generate/video", wait_seconds)
 
 

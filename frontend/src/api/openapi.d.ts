@@ -1317,6 +1317,10 @@ export interface components {
             upscaler_x4: boolean;
             /** Win Acp 1113 */
             win_acp_1113: boolean;
+            /** Extend */
+            extend: boolean;
+            /** Oneshot Text Resident */
+            oneshot_text_resident: boolean;
             /** Notes */
             notes: string[];
         } & {
@@ -1387,6 +1391,12 @@ export interface components {
             lora?: string | null;
             /** Duration */
             duration?: number | null;
+            /** Extend Clip Url */
+            extend_clip_url?: string | null;
+            /** Extend Source Url */
+            extend_source_url?: string | null;
+            /** Extend Joined */
+            extend_joined?: boolean | null;
         } & {
             [key: string]: unknown;
         };
@@ -2055,7 +2065,7 @@ export interface components {
              * @default standard
              * @enum {string}
              */
-            video_submode: "standard" | "multiref" | "fl2va";
+            video_submode: "standard" | "multiref" | "fl2va" | "extend";
             /**
              * Ref Image
              * @default
@@ -2130,6 +2140,26 @@ export interface components {
              * @enum {string}
              */
             accel: "auto" | "anyflow2";
+            /**
+             * Extend Video
+             * @default
+             */
+            extend_video: string;
+            /**
+             * Extend Anchor Frames
+             * @default 0
+             */
+            extend_anchor_frames: number;
+            /**
+             * Extend Keep Audio
+             * @default true
+             */
+            extend_keep_audio: boolean;
+            /**
+             * Extend Join
+             * @default true
+             */
+            extend_join: boolean;
             /**
              * Upscale
              * @default off

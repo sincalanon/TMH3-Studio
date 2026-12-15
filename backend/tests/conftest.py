@@ -41,6 +41,32 @@ if args[0] == "render":
     if len(videos) > 16:
         print("tela: at most 16 reference videos", file=sys.stderr); sys.exit(1)
     out = args[args.index("-o") + 1]
+    if "--extend" in args:
+        # 0.5.21 起才有 --extend；锁定段须 5+17k 帧（带声音 39+51k），与 tela PR #327 的校验一致
+        if nums < (0, 5, 21):
+            print("tela: unknown option '--extend'", file=sys.stderr); sys.exit(2)
+        spec = args[args.index("--extend") + 1].split(":")
+        clip, n, no_audio = spec[0], int(spec[1]), "no-audio" in spec[2:]
+        ok = (n - 5) % 17 == 0 if no_audio else (n >= 39 and (n - 39) % 51 == 0)
+        if not os.path.isfile(clip) or not ok:
+            print(f"tela: --extend: locked length {n} is not on the grid; pass :soft", file=sys.stderr); sys.exit(1)
+        frames = int(args[args.index("--frames") + 1])
+        if "--size" in args or frames <= n:
+            print("tela: fake --extend expects inherited geometry and frames > anchor", file=sys.stderr); sys.exit(1)
+        import shutil, subprocess
+        ff, fp = shutil.which("ffmpeg"), shutil.which("ffprobe")
+        if ff and fp:
+            wh = subprocess.run([fp, "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height",
+                                 "-of", "csv=p=0:s=x", clip], capture_output=True, text=True).stdout.strip() or "320x192"
+            w, h = (int(x) // 32 * 32 for x in wh.split("x"))
+            cmd = [ff, "-y", "-v", "error", "-f", "lavfi", "-i", f"testsrc2=size={w}x{h}:rate=24"]
+            if args[args.index("--audio") + 1] != "none":
+                cmd += ["-f", "lavfi", "-i", "sine=frequency=660:sample_rate=48000", "-c:a", "aac"]
+            cmd += ["-frames:v", str(frames), "-t", f"{frames / 24:.3f}"]
+            subprocess.run(cmd + ["-pix_fmt", "yuv420p", "-c:v", "libx264", out], check=True)
+            for i in range(1, 7):
+                print(f"step {i}/6", flush=True)
+            print("done 6/6", flush=True); sys.exit(0)
     for i in range(1, 7):
         print(f"step {i}/6", flush=True); time.sleep(0.02)
     open(out, "wb").write(b"\\x89PNG\\r\\n\\x1a\\n" + b"0" * 64)

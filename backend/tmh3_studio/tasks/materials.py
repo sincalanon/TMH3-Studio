@@ -40,6 +40,8 @@ def _req_material_paths(req) -> list[str]:
         paths.append(req.first_frame)
     if getattr(req, "last_frame", ""):
         paths.append(req.last_frame)
+    if getattr(req, "video_submode", "") == "extend" and getattr(req, "extend_video", ""):
+        paths.append(req.extend_video)
     if getattr(req, "audio_mode", "") == "custom_file" and getattr(req, "audio_file", ""):
         paths.append(req.audio_file)
     return paths

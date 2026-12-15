@@ -91,6 +91,8 @@ def _worker_gen_image(req: ImageGenReq, cfg: dict[str, Any], vram_tier: float) -
 
 
 def _worker_gen_video(req: VideoGenReq, cfg: dict[str, Any], vram_tier: str) -> dict[str, Any]:
+    if (req.video_submode or "standard") == "extend":
+        return _worker_gen_extend(req, cfg, vram_tier)
     models_dir = cfg["models_dir"]
     frames = seconds_to_h3_frames(req.seconds)
     ts = datetime.datetime.now().strftime("%m%d_%H%M%S")
@@ -281,6 +283,126 @@ def _worker_gen_video(req: VideoGenReq, cfg: dict[str, Any], vram_tier: str) -> 
         "name": out_name,
         "prompt": prompt,
         "prompt_warnings": _prompt_warns,
+    }
+
+
+def _check_video_prompt(prompt: str) -> tuple[str, list[str]]:
+    """续写用：画面限定句 + 中文正文拦截 + 风险提示（与普通视频同一套规则，但不整理六段：没有参考图）。"""
+    before = prompt
+    prompt = ensure_visual_purity(prompt)
+    if prompt != before:
+        TASKS.log("已注入画面限定句：可见帧只有物理场景，台词仅属音轨（防止字幕烧录）")
+    if has_cjk_outside_dialogue(prompt):
+        raise RuntimeError(
+            "提示词正文含中文（<d> 台词除外），MiniMax H3 会把中文烧成画面字幕，已阻止生成。"
+            "请把续写描述改写成英文；角色台词原文保留在 <d>[Chinese] ...</d> 里。"
+        )
+    warns = validate_h3_prompt(prompt)
+    for w in warns:
+        TASKS.log("⚠ 提示词风险：" + w)
+    return prompt, warns
+
+
+def _worker_gen_extend(req: VideoGenReq, cfg: dict[str, Any], vram_tier: str) -> dict[str, Any]:
+    """视频续写：截原视频末尾 → tela --extend 接着生成 → 可选拼回完整版。见 engine/extend.py。"""
+    from tmh3_studio.engine.extend import join_cmd, plan_extend, resolve_extend_source, tail_cmd
+
+    models_dir = cfg["models_dir"]
+    ffmpeg = find_tool("ffmpeg")
+    if not ffmpeg:
+        raise RuntimeError("视频续写需要 FFmpeg 截取原视频结尾，请先在『环境与模型管理』一键安装 FFmpeg。")
+    try:
+        src = resolve_extend_source(req.extend_video)
+    except ValueError as exc:
+        raise RuntimeError(str(exc)) from exc
+    caps = tela_capabilities()
+    src_meta = probe_media_file(Path(src)) if src else {}
+    plan = plan_extend(src, src_meta, seconds=req.seconds, anchor_frames=req.extend_anchor_frames,
+                       keep_audio=req.extend_keep_audio, audio_mode=req.audio_mode, caps=caps)
+    for w in plan.warnings:
+        TASKS.log("ℹ️ " + w)
+    if req.audio_mode in ("forced", "custom_file"):
+        TASKS.log("ℹ️ 续写的声音接着原视频由 AI 生成，已忽略『继承原声 / 外部音频』设置。")
+    if (req.upscale or "off") != "off":
+        TASKS.log("ℹ️ 续写暂不支持同时超分（拼接需与原视频同尺寸），已忽略超分设置。")
+    audio_arg = "none" if req.audio_mode == "none" else "generate"
+
+    ts = datetime.datetime.now().strftime("%m%d_%H%M%S")
+    stem = f"vid_{ts}_extend_{req.seconds}s"
+    tail_path = OUTPUT_DIR / "cache" / f"{stem}_anchor.mp4"
+    cont_path = OUTPUT_DIR / "videos" / f"{stem}_part.mp4"
+    full_path = OUTPUT_DIR / "videos" / f"{stem}_full.mp4"
+
+    TASKS.log(f"第 1/3 步：截取原视频结尾 {plan.anchor} 帧（{plan.anchor / 24:.2f} 秒，"
+              f"{'画面 + 声音' if plan.with_audio else '仅画面'}）作为衔接段 …")
+    rc = TASKS.run_cmd(tail_cmd(ffmpeg, plan, tail_path))
+    if rc != 0 or not tail_path.is_file():
+        raise RuntimeError("截取原视频结尾失败，请确认原视频可以正常播放")
+
+    effective_ckpt, effective_lora = resolve_auto_checkpoint_and_lora(models_dir, req.checkpoint, req.lora, "fl2va")
+    vram_gb = float(vram_tier) if isinstance(vram_tier, (int, float)) else 0.0
+    policy = cfg.get("vram_policy", "auto")
+    req_loras, req_engine, req_steps = getattr(req, "loras", None), getattr(req, "engine", None), req.steps
+    if (req.accel or "auto") == "anyflow2":
+        from tmh3_studio.engine.accel import plan_anyflow2
+
+        acc = plan_anyflow2(models_dir, effective_ckpt, "fl2va", caps, steps=req.steps, engine=req_engine)
+        req_loras, req_engine, req_steps = acc.loras, acc.engine, 0
+        TASKS.log(f"⚡ AnyFlow 2.0 加速：{acc.lora_file} · {acc.engine['steps']} 步")
+
+    prompt, warns = _check_video_prompt(req.prompt.strip())
+    pfile = _write_utf8_prompt_file("vid", prompt)
+    # 不传 --size：tela 沿用衔接段自身尺寸，锁定的画面不被重采样（tela PR #369）
+    cmd = [
+        str(TELA_EXE), "render", "--models", models_dir, "--checkpoint", effective_ckpt,
+        *select_quant_and_lora_flags(effective_ckpt, effective_lora, vram_gb, policy, steps=req_steps, is_video=True,
+                                     loras=req_loras, engine=req_engine),
+        "--extend", plan.extend_spec(tail_path),
+        "--frames", str(plan.total),
+        "--audio", audio_arg,
+        "--seed", str(req.seed),
+        *parse_extra_cli_args(req.extra_args),
+    ]
+    if "--preview" not in cmd:
+        cmd += ["--preview", "on"]
+    cmd += ["--prompt", f"@{pfile}", "-o", str(cont_path)]
+    TASKS.log(f"第 2/3 步：tela --extend 续写（模型={effective_ckpt}，衔接 {plan.anchor} 帧 + 新增 {plan.new_frames} 帧"
+              f" ≈ {plan.new_seconds:g} 秒，共 {plan.total} 帧）…")
+    rc = TASKS.run_cmd(cmd, env={"TELA_PREVIEW_PROTO": "ansi", "NO_COLOR": ""}, capture_tela_hud=True)
+    if rc != 0 or not cont_path.is_file():
+        raise RuntimeError(f"视频续写失败：{TASKS.last_tela_error() or '请点击上方完整日志查看详情'}")
+
+    result_path, joined = cont_path, False
+    if req.extend_join and plan.head_seconds > 0.05:
+        TASKS.log(f"第 3/3 步：把原视频前 {plan.head_seconds:.2f} 秒与续写段拼成完整版 …")
+        try:
+            cont_meta = probe_media_file(cont_path)
+            rc = TASKS.run_cmd(join_cmd(ffmpeg, plan, cont_path, cont_meta, src_meta, full_path))
+            if rc == 0 and full_path.is_file():
+                result_path, joined = full_path, True
+            else:
+                TASKS.log("⚠ 拼接完整版失败，已保留续写段（可在作品库查看）")
+        except Exception as exc:
+            TASKS.log(f"⚠ 拼接完整版失败：{exc}；已保留续写段")
+    try:
+        tail_path.unlink()
+    except OSError:
+        pass
+    src_url = ""
+    try:
+        rel = Path(src).resolve().relative_to(OUTPUT_DIR.resolve())
+        src_url = "/outputs/" + rel.as_posix()
+    except (ValueError, OSError):
+        pass
+    return {
+        "kind": "video",
+        "url": f"/outputs/videos/{result_path.name}",
+        "name": result_path.name,
+        "prompt": prompt,
+        "prompt_warnings": warns,
+        "extend_clip_url": f"/outputs/videos/{cont_path.name}",
+        "extend_source_url": src_url,
+        "extend_joined": joined,
     }
 
 

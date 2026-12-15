@@ -128,6 +128,8 @@ TMH3-Studio/
 | Viggle Remake `--preset viggle-remake` | ≥ 0.4.37（预设一直在） | 换人页 Viggle 模式；`engine/viggle.py`；参考顺序 [原视频, 图…]，1–4 张图，不传 --frames |
 | RelayVSR 超分 `--upscaler relayvsr` | 2× ≥ 0.5.19，4× ≥ 0.5.20 | 视频页「超分」可选；`engine/upscale.py` 先查 DiT + Flash VAE 再提交 |
 | 中文 Windows Win32 1113（#262） | < 0.5.20 受影响 | Windows 上提示升级 |
+| 视频续写 `--extend clip:N[:no-audio]` | ≥ 0.5.21 | 视频页「视频续写」；`engine/extend.py` 截原视频末尾 N 帧（带声音 39+51k，否则 5+17k）→ `--frames N+新增`、不传 `--size` → 可选 FFmpeg 拼回完整版 |
+| 文本编码器常驻内存（#385） | 0.5.21 受影响（修复未发版） | 提示 32 GB 及以下内存可能变慢；推荐版本保持 0.5.20 |
 | **推荐版本** | **0.5.20** | `RECOMMENDED_TELA`；render 参数相对 0.5.1 / 0.5.18 只增不减，扩展名白名单不变 |
 | `--ref-tokens codec` 需 CodecOPSD `:ref` LoRA | ≥ 0.5.2 | 换人页 use_codecopsd 已自动加 |
 | `--spark` | 全部 | 修正旧代码在 0.5.x 误关 |
