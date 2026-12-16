@@ -26,7 +26,7 @@ const ENGINES: { v: SwapEngine; label: string; desc: string }[] = [
   {
     v: "viggle",
     label: "✨ Viggle Remake",
-    desc: "换没打码的原视频，不串发型和衣服；6 步固定采样，需单独下载 Viggle 换人模型（INT8 21 GB / INT4 11.8 GB）",
+    desc: "换没打码的原视频，不串发型和衣服；6 步固定采样，需单独下载 Viggle 换人模型 INT4（11.8 GB）",
   },
 ];
 const CHAR_TYPES: { v: CharType; label: string }[] = [
@@ -178,7 +178,7 @@ export function SwapPage() {
           <div className="muted" style={{ fontSize: 12.5, marginTop: 8 }}>{ENGINES.find((e) => e.v === d.engine)?.desc}</div>
           {viggle && !viggleModels.length && (
             <div className="hint warn" style={{ marginTop: 10 }}>
-              ⚠ 还没有 Viggle Remake 换人模型：请在『设置 → 模型管家』下载「Viggle Remake 换人模型 INT8」（24 GB 显存）或「INT4（低显存）」。
+              ⚠ 还没有 Viggle Remake 换人模型：请在『设置 → 模型管家』下载「Viggle Remake 换人模型 INT4」。
             </div>
           )}
           {!viggle && models && models.ready_for_swap === false && (
@@ -416,7 +416,7 @@ export function SwapPage() {
             <div className="field" style={{ marginTop: 10 }}>
               <label>{viggle ? "Viggle 换人模型" : "换人主模型"}</label>
               <select value={d.checkpoint} onChange={(e) => d.set({ checkpoint: e.target.value })}>
-                <option value="auto">🤖 自动（{viggle ? "显存 ≥ 24 GB 用 INT8，否则 INT4" : "按显存选 Ref2VA 模型"}）</option>
+                <option value="auto">🤖 自动（{viggle ? "优先 INT4" : "优先 INT4 的 Ref2VA 模型"}）</option>
                 {(viggle ? viggleModels : ref2vaModels).map((m) => (
                   <option key={m.filename} value={m.filename}>
                     {m.filename}

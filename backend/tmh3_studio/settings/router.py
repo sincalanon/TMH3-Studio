@@ -60,6 +60,12 @@ def api_save_settings(req: SettingsReq) -> dict[str, Any]:
         cfg["models_dir"] = str(mdir)
     if req.vram_policy is not None:
         cfg["vram_policy"] = req.vram_policy
+    if req.ram_budget is not None:
+        cfg["ram_budget"] = req.ram_budget
+    if req.spill_dir is not None:
+        cfg["spill_dir"] = req.spill_dir.strip().strip('"')
+    if req.text_encoder_mode is not None:
+        cfg["text_encoder_mode"] = req.text_encoder_mode
     if req.llm_api_base is not None:
         cfg["llm_api_base"] = req.llm_api_base.strip()
     if req.llm_api_key is not None:

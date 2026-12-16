@@ -57,6 +57,9 @@ class StudioConfig(_Open):
     user_mode: str
     models_dir: str
     vram_policy: str  # auto | quality | speed | low_vram
+    ram_budget: str = "auto"  # auto | 8gb | 12gb | 16gb | 24gb | <N>gb
+    spill_dir: str = ""  # 空 = tela 默认（$TELA_CACHE/spill）
+    text_encoder_mode: str = "auto"  # auto（32B，INT4 优先）| plato_2b（极省内存）
     llm_api_base: str
     llm_api_key: str
     llm_model: str
@@ -123,6 +126,7 @@ class ModelsScan(_Open):
     ready_for_video: bool = False
     ready_for_swap: bool = False
     ready_for_viggle: bool = False
+    plato_ready: bool = False  # Qwen3-VL 2B + Plato Key 都在
 
 
 class StatusResponse(_Open):
@@ -178,6 +182,10 @@ class EngineCapabilities(_Open):
     win_acp_1113: bool
     extend: bool  # tela ≥ 0.5.21：视频续写（--extend）
     oneshot_text_resident: bool  # tela 0.5.21：文本编码器常驻内存（#385）
+    ram_budget: bool  # tela ≥ 0.5.18：--ram-budget / --spill-dir
+    plato_key: bool  # tela ≥ 0.5.19：--plato-key（2B 极省内存）
+    preview_linear: bool  # tela ≥ 0.5.22：--preview linear
+    wddm_vram_floor: bool  # tela 0.5.22：Windows 显存预留（#411）
     notes: list[str]
 
 

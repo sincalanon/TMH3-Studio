@@ -31,7 +31,12 @@
   不能与 `--dub` 同用，默认锁定模式不能与 `--canvas` 同用。
 - v0.5.21 已知问题（issue #385，修复 #387 合入 main 但未发版）：单次 CLI 出片时 Qwen3-VL 文本编码器
   （约 14.9 GB）一直留在内存里，24–32 GB 内存的电脑会换页 / 权重溢出变慢；另 #386 `--quant text=int4`
-  渲染时并不读 pull 下来的 int4 文件（我们不传 text=int4，不受影响）。所以推荐版本仍为 0.5.20。
+  渲染时并不读 pull 下来的 int4 文件（我们不传 text=int4，不受影响）。
+- v0.5.22：#387 修复 #385（单次出片文本编码器不再常驻内存）；#390 把 `--preview` 统一成 auto/on/vae/linear/off，
+  `on` 会联网下载 TAEH3 预览解码器，所以 0.5.22+ 传 `--preview linear`（与旧版线性预览一致）。
+  已知问题 #411：Windows WDDM 显存预留（PR #405，≥15 GiB 卡 1280 MiB、5.5–9.5 GiB 卡 640 MiB）让 24 GB 卡
+  INT8 关掉 CUDA Graph 慢约 10%；修复 #423 已合入未发版。8G 卡我们本来就传 --vram-budget 6gb，推断影响小（未实测）。
+  2026-12-16 起项目转向 8G 以内显卡：低内存主机最怕 #385，所以推荐版本升到 0.5.22。
 
 所以适配策略是「按检测到的版本选择能力」，而不是两套命令行。
 """
@@ -47,11 +52,14 @@ from tmh3_studio.core.paths import ROOT_DIR, TELA_EXE
 
 MAX_REF_VIDEOS = 16  # tela 文档：一次 Ref2VA 最多 16 段参考视频
 MAX_REF_IMAGES = 12  # 沿用旧版界面上限（<Picture 1..12>）
-RECOMMENDED_TELA = "0.5.20"  # 推荐版本：含 0.5.18 的 32GB 加载修复（#190）/ :branch 崩溃修复（#187），加中文 Windows 1113 修复（#262）与 RelayVSR 4×
+RECOMMENDED_TELA = "0.5.22"  # 推荐版本：含 #385 文本编码器常驻内存修复（#387）、视频续写、Plato Key、中文 Windows 1113 修复（#262）
 ANYFLOW2_MIN_TELA = "0.5.6"
 UPSCALER_MIN_TELA = "0.5.19"  # --upscaler relayvsr（2×）
 UPSCALER_X4_MIN_TELA = "0.5.20"  # relayvsr-x4
 EXTEND_MIN_TELA = "0.5.21"  # --extend 视频续写
+RAM_BUDGET_MIN_TELA = "0.5.18"  # --ram-budget / --spill-dir（README 自 0.5.18 起列出）
+PLATO_KEY_MIN_TELA = "0.5.19"  # --plato-key 小文本编码器
+PREVIEW_LINEAR_MIN_TELA = "0.5.22"  # --preview linear（#390 统一预览参数）
 
 _VERSION_RE = re.compile(r"tela\s+v?(\d+\.\d+(?:\.\d+)?)(?:\s*\(abi\s*v?(\d+)\))?", re.I)
 
@@ -104,6 +112,10 @@ class TelaCapabilities:
     win_acp_1113: bool = False  # < 0.5.20：中文 Windows 上可能报 Win32 1113
     extend: bool = False  # v0.5.21+ --extend 视频续写
     oneshot_text_resident: bool = False  # 0.5.21：单次出片文本编码器常驻内存（#385）
+    ram_budget: bool = False  # v0.5.18+ --ram-budget / --spill-dir
+    plato_key: bool = False  # v0.5.19+ --plato-key（Qwen3-VL 2B 极省内存）
+    preview_linear: bool = False  # v0.5.22+ --preview linear
+    wddm_vram_floor: bool = False  # 0.5.22：Windows WDDM 显存预留（#411，修复未发版）
     notes: list[str] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
@@ -174,8 +186,12 @@ def capabilities(v: TelaVersion | None = None) -> TelaCapabilities:
         notes.append(f"tela {v.version or '(未知版本)'} 在中文 Windows 上可能报 Win32 1113 错误，升级到 {RECOMMENDED_TELA} 可修复")
     resident = cur == (0, 5, 21)
     if resident:
-        notes.append("tela 0.5.21 单次出片时会把约 15 GB 的文本编码器一直留在内存（官方 #385，修复未发版），"
-                     "32 GB 及以下内存的电脑可能明显变慢；不用视频续写时建议继续用 " + RECOMMENDED_TELA)
+        notes.append("tela 0.5.21 单次出片时会把约 15 GB 的文本编码器一直留在内存（官方 #385，0.5.22 已修复），"
+                     "32 GB 及以下内存的电脑可能明显变慢；建议升级到 " + RECOMMENDED_TELA)
+    floor = cur == (0, 5, 22)
+    if floor and os.name == "nt":
+        notes.append("tela 0.5.22 在 Windows 上会额外预留一点显存（官方 #411，修复未发版），"
+                     "Studio 已按显卡分档加了显存上限，8G 及以下的卡影响很小")
     upgrade = cur < ver_tuple(RECOMMENDED_TELA)
     return TelaCapabilities(
         version=v.version,
@@ -197,6 +213,10 @@ def capabilities(v: TelaVersion | None = None) -> TelaCapabilities:
         win_acp_1113=win_1113,
         extend=v.at_least(EXTEND_MIN_TELA),
         oneshot_text_resident=resident,
+        ram_budget=v.at_least(RAM_BUDGET_MIN_TELA),
+        plato_key=v.at_least(PLATO_KEY_MIN_TELA),
+        preview_linear=v.at_least(PREVIEW_LINEAR_MIN_TELA),
+        wddm_vram_floor=floor,
         notes=notes,
     )
 

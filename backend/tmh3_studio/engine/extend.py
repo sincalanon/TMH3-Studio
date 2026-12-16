@@ -97,7 +97,7 @@ def plan_extend(source: str, meta: dict, *, seconds: float, anchor_frames: int, 
     if not caps.extend:
         raise RuntimeError(
             f"视频续写需要 tela ≥ {EXTEND_MIN_TELA}，当前为 {caps.version or '未知版本'}；"
-            f"请在『设置 → 版本』升级 tela 后再用（推荐版本 {RECOMMENDED_TELA} 不含此功能）。"
+            f"请在『设置 → 版本』升级 tela 后再用（推荐版本 {RECOMMENDED_TELA} 已支持）。"
         )
     src = Path(source)
     if not source or not src.is_file():

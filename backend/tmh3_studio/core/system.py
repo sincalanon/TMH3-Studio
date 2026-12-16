@@ -252,21 +252,10 @@ def get_host_ram_gb() -> float:
 
 
 def compute_vram_budget_flags(vram_total_gb: float, vram_policy: str) -> list[str]:
-    """Computes exact --vram-budget and --qkv-chunk flags for RTX 30/40/50 6GB~24GB+ GPUs."""
-    if vram_policy == "low_vram":
-        return ["--vram-budget", "6gb", "--qkv-chunk", "auto"]
-    if vram_total_gb <= 0:
-        return ["--qkv-chunk", "auto"]
-    if vram_total_gb <= 8.8:
-        # 6GB ~ 8GB cards (RTX 3060 8G, 3070, 4060 8G, etc.)
-        return ["--vram-budget", "6gb", "--qkv-chunk", "auto"]
-    if vram_total_gb <= 13.0:
-        # 10GB ~ 12GB cards (RTX 3080 10G, 3060 12G, 4070 12G, etc.)
-        return ["--vram-budget", "10gb", "--qkv-chunk", "auto"]
-    if vram_total_gb <= 17.5:
-        # 16GB cards (RTX 4060Ti 16G, 4080 16G, 5070Ti 16G — W4A8 Ref2VA peaks at 17.1 GiB without budget!)
-        return ["--vram-budget", "14gb", "--qkv-chunk", "auto"]
-    return ["--qkv-chunk", "auto"]
+    """按显存分档给 --vram-budget / --qkv-chunk（重点 4 / 6 / 8 GB；>16 GB 交给 tela auto）。分档表见 engine/lowmem.py。"""
+    from tmh3_studio.engine.lowmem import vram_budget_flags
+
+    return vram_budget_flags(vram_total_gb, vram_policy)
 
 
 def list_windows_drives() -> list[dict[str, Any]]:

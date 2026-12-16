@@ -9,7 +9,7 @@ from typing import Any
 
 from fastapi import HTTPException
 from tmh3_studio.core.config import load_config, save_config
-from tmh3_studio.core.system import inspect_nvidia_driver, set_persistent_env_models
+from tmh3_studio.core.system import set_persistent_env_models
 from tmh3_studio.engine.model_registry import flatten_subfolders_with_hardlinks, scan_models_directory
 from tmh3_studio.setup.schemas import ComfySetupReq, DownloadReq, NewbieBootstrapReq, NewbieSetupReq, QuantizeReq
 from tmh3_studio.setup.service import _resolve_comfy_models_dir, _try_copy_cublas_from_paths, _worker_download_models, _worker_fix_all_env, _worker_fix_cublas, _worker_fix_ffmpeg, _worker_quantize_int4
@@ -153,9 +153,9 @@ def api_oneclick_bootstrap(req: NewbieBootstrapReq) -> dict[str, Any]:
     save_config(cfg)
 
     bundle = req.bundle
-    if bundle == "auto":
-        drv = inspect_nvidia_driver()
-        bundle = "newbie_ms" if drv.get("vram_total_gb", 0.0) >= 20.0 else "newbie_lite"
+    if bundle in ("auto", "newbie_ms"):
+        # 8G 以内显卡方向：一键配齐一律装 INT4 全家桶；旧的 newbie_ms（24G+ INT8）仍接受，按 INT4 处理
+        bundle = "newbie_lite"
 
     scan = scan_models_directory(models_dir)
     missing_ids = [
@@ -163,7 +163,7 @@ def api_oneclick_bootstrap(req: NewbieBootstrapReq) -> dict[str, Any]:
         for item in scan["catalog"]
         if bundle in item.get("required_for", []) and not item.get("installed")
     ]
-    bundle_label = {"newbie_ms": "24G+魔搭满速全家桶", "newbie_lite": "6G-16G甜品卡INT4全家桶", "image_only": "超清生图极简包"}.get(bundle, "轻量 INT4 全家桶")
+    bundle_label = {"newbie_lite": "8G 以内显卡 INT4 全家桶", "image_only": "超清生图极简包"}.get(bundle, "轻量 INT4 全家桶")
     TASKS.start_task(
         "download",
         f"一键全自动配齐：CUDA 12 + FFmpeg + {bundle_label}",

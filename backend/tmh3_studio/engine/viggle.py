@@ -43,8 +43,8 @@ def pick_viggle_checkpoint(models_dir: str, requested: str, vram_gb: float) -> s
         # 手动选了普通 H3 主模型：Viggle 模式用不了，改走自动
     if not found:
         raise RuntimeError(
-            "Viggle Remake 模式需要单独的换人主模型（viggle_remake_swap，INT8 约 21 GB / INT4 约 11.8 GB），"
-            "请先在『模型管家』下载「Viggle Remake 换人模型」。"
+            "Viggle Remake 模式需要单独的换人主模型（viggle-remake-swap-int4，约 11.8 GB），"
+            "请先在『模型管家』下载「Viggle Remake 换人模型 INT4」。"
         )
 
     def rank(name: str) -> tuple[int, str]:
@@ -52,8 +52,8 @@ def pick_viggle_checkpoint(models_dir: str, requested: str, vram_gb: float) -> s
         if "nvfp4" in low:
             return (2, low)  # 只适合 Blackwell，不自动选
         if "int4" in low:
-            return (0 if 0 < vram_gb < 24 else 1, low)
-        return (1 if 0 < vram_gb < 24 else 0, low)
+            return (0, low)  # 8G 以内显卡方向：自动一律先选 INT4；手动放进来的 INT8 仍可显式选
+        return (1, low)
 
     return sorted(found, key=rank)[0]
 

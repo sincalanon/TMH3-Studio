@@ -82,9 +82,9 @@ def test_resolve_source():
 def test_capability_gate(ver, ok):
     caps = tv.capabilities(tv.TelaVersion(ver, 5, "cli"))
     assert caps.extend is ok
-    assert caps.recommended == "0.5.20"  # 0.5.21 有 #385 已知问题，推荐版本不动
+    assert caps.recommended == "0.5.22"  # 0.5.22 修了 #385，推荐版本可直接用续写
     assert caps.oneshot_text_resident is (ver == "0.5.21")
-    assert not caps.upgrade_recommended
+    assert caps.upgrade_recommended is (ver != "0.6.0")
     if ver == "0.5.21":
         assert any("#385" in n for n in caps.notes)
 

@@ -1,4 +1,4 @@
-"""tela 推荐版本（0.5.20）+ AnyFlow 2.0 四步加速（v0.5.6+）+ RelayVSR 超分（v0.5.19+ / 4× v0.5.20+）。"""
+"""tela 推荐版本（0.5.22）+ AnyFlow 2.0 四步加速（v0.5.6+）+ RelayVSR 超分（v0.5.19+ / 4× v0.5.20+）。"""
 import json
 import os
 import time
@@ -33,12 +33,13 @@ def _restore():
         ("0.5.17", True, True, True, True, False, False),
         ("0.5.18", True, False, False, True, False, False),
         ("0.5.19", True, False, False, True, True, False),
-        ("0.5.20", False, False, False, True, True, True),
+        ("0.5.20", True, False, False, True, True, True),
+        ("0.5.22", False, False, False, True, True, True),
     ],
 )
 def test_capabilities_recommended(ver, upgrade, spill, branch_crash, anyflow, up2, up4):
     caps = tv.capabilities(tv.TelaVersion(ver, 4, "cli"))
-    assert caps.recommended == "0.5.20"
+    assert caps.recommended == "0.5.22"
     assert caps.upscaler is up2 and caps.upscaler_x4 is up4
     assert caps.win_acp_1113 is (not up4)
     assert caps.upgrade_recommended is upgrade
@@ -52,10 +53,10 @@ def test_capabilities_recommended(ver, upgrade, spill, branch_crash, anyflow, up
 def test_annotate_recommended():
     from tmh3_studio.updates.service import _annotate_tela_recommended
 
-    it = _annotate_tela_recommended({"current": "0.5.18", "latest": "0.5.20", "status": "latest", "message": ""})
-    assert it["below_recommended"] and "0.5.20" in it["message"] and it["status"] == "update"
-    it = _annotate_tela_recommended({"current": "0.5.20", "latest": "0.5.21", "status": "update", "message": "发现新版本 v0.5.21"})
-    assert not it["below_recommended"] and it["message"] == "发现新版本 v0.5.21"
+    it = _annotate_tela_recommended({"current": "0.5.20", "latest": "0.5.22", "status": "latest", "message": ""})
+    assert it["below_recommended"] and "0.5.22" in it["message"] and it["status"] == "update"
+    it = _annotate_tela_recommended({"current": "0.5.22", "latest": "0.5.23", "status": "update", "message": "发现新版本 v0.5.23"})
+    assert not it["below_recommended"] and it["message"] == "发现新版本 v0.5.23"
 
 
 def test_plan_anyflow2(tmp_path):

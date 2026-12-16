@@ -39,6 +39,8 @@ def resolve_auto_checkpoint_and_lora(
 
     # 1. Checkpoint: ONLY auto-pick when requested_ckpt is empty or 'auto'
     if not requested_ckpt or requested_ckpt == "auto":
+        # 8G 以内显卡方向：同角色里优先 INT4（11.8 GB，内存 / 显存都更省），没有再用 INT8
+        dits = sorted(dits, key=lambda d: 0 if "int4" in d["filename"].lower() else 1)
         if prefer_role == "fl2va":
             picked = next((d["filename"] for d in dits if d["role"] == "fl2va"), "")
             if not picked:
@@ -50,7 +52,10 @@ def resolve_auto_checkpoint_and_lora(
             # 单变量对比已确认字幕差异来自 checkpoint，不是提示词或 LoRA。
             # 用户显式指定 checkpoint 时不覆盖（见下方 else 分支）。
             picked = next((d["filename"] for d in dits
-                           if d["role"] == "ref2va" and "convrot" in d["filename"].lower()), "")
+                           if d["role"] == "ref2va" and "int4" in d["filename"].lower()), "")
+            if not picked:
+                picked = next((d["filename"] for d in dits
+                               if d["role"] == "ref2va" and "convrot" in d["filename"].lower()), "")
             if not picked:
                 picked = next((d["filename"] for d in dits if d["role"] == "ref2va"), "")
             if not picked:
@@ -116,7 +121,8 @@ def select_quant_and_lora_flags(
     q_dec = (engine.get("quant_vae_dec") or "").strip()
     if q_dec and q_dec != "auto":
         flags += ["--quant", f"vae-video-dec={q_dec}"]
-    elif not (vram_policy == "quality" and vram_total_gb >= 20.0):
+    else:
+        # 8G 以内显卡方向：视频 VAE 解码一律 INT8（TileShare 分块，显存约 1.2 GB）
         flags += ["--quant", "vae-video-dec=int8"]
     q_enc = (engine.get("quant_vae_enc") or "").strip()
     if q_enc and q_enc != "auto":

@@ -129,8 +129,27 @@ TMH3-Studio/
 | RelayVSR 超分 `--upscaler relayvsr` | 2× ≥ 0.5.19，4× ≥ 0.5.20 | 视频页「超分」可选；`engine/upscale.py` 先查 DiT + Flash VAE 再提交 |
 | 中文 Windows Win32 1113（#262） | < 0.5.20 受影响 | Windows 上提示升级 |
 | 视频续写 `--extend clip:N[:no-audio]` | ≥ 0.5.21 | 视频页「视频续写」；`engine/extend.py` 截原视频末尾 N 帧（带声音 39+51k，否则 5+17k）→ `--frames N+新增`、不传 `--size` → 可选 FFmpeg 拼回完整版 |
-| 文本编码器常驻内存（#385） | 0.5.21 受影响（修复未发版） | 提示 32 GB 及以下内存可能变慢；推荐版本保持 0.5.20 |
-| **推荐版本** | **0.5.20** | `RECOMMENDED_TELA`；render 参数相对 0.5.1 / 0.5.18 只增不减，扩展名白名单不变 |
+| 文本编码器常驻内存（#385） | 0.5.21 受影响，0.5.22 已修（#387） | 提示升级到推荐版 |
+| 内存上限 / 溢出目录 `--ram-budget` `--spill-dir` | ≥ 0.5.18 | 设置页可选，默认不传（tela 自测内存）；`engine/lowmem.py` |
+| 2B 文本编码器 `--text-encoder <2B> --plato-key <key>` | ≥ 0.5.19 | 设置页「极省内存」；缺版本 / 缺文件直接报错，不静默回退到 32B |
+| `--preview linear` | ≥ 0.5.22 | 0.5.22 的 `on` 会联网下载 TAEH3（#390），改传 `linear` 保持旧版线性预览 |
+| Windows WDDM 显存预留（#411） | 0.5.22 受影响（#423 修复未发版） | 只影响 ≥15 GiB 卡明显；8G 卡已有 `--vram-budget 6gb`，Windows 上给一条提示 |
+| **推荐版本** | **0.5.22** | `RECOMMENDED_TELA`；render 参数相对 0.5.1 / 0.5.18 只增不减，扩展名白名单不变 |
+
+### 显卡范围（2026-12-16 起）
+
+主方向是 **8 GB 及以下显卡**（4 / 6 / 8 GB 细分），12–16 GB 保留一档简单规则，**>16 GB 不再单独调优和测试**（交给 tela auto）。
+
+| 物理显存 | `--vram-budget`（自动） | 「低显存」策略 |
+|---|---|---|
+| ≤ 4.8 GB | 3gb | 3gb |
+| ≤ 6.8 GB | 4gb | 3gb |
+| ≤ 8.8 GB | 6gb | 4gb |
+| ≤ 13 GB | 10gb | 6gb |
+| ≤ 17.5 GB | 14gb | 10gb |
+| > 17.5 GB / 未知 | 不传 | 14gb / 3gb |
+
+默认模型：主模型与 32B 文本编码器都用 INT4（各约 11.8 / 14.7 GB），视频 VAE 解码固定 INT8；一键配齐只装 INT4 全家桶（旧的 `newbie_ms` 按 `newbie_lite` 处理）；24G+ 的 INT8 Ref2VA 与 Viggle INT8 已从模型目录移除，用户自己放的 INT8 仍可识别、可手动选。
 | `--ref-tokens codec` 需 CodecOPSD `:ref` LoRA | ≥ 0.5.2 | 换人页 use_codecopsd 已自动加 |
 | `--spark` | 全部 | 修正旧代码在 0.5.x 误关 |
 

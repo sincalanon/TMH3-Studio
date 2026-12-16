@@ -18,6 +18,11 @@
 > 新改动追加在这里（按 Added / Changed / Fixed / Removed 分类，每条一行）。
 
 ### Added
+- 设置页「内存上限」（`--ram-budget`，tela ≥ 0.5.18）与「溢出目录」（`--spill-dir`）：16 GB 内存的电脑也能把放不下的权重从 NVMe 流式读取；默认不传
+- 设置页「文本编码器 → 极省内存」：Qwen3-VL 2B + Plato Key（`--text-encoder` + `--plato-key`，tela ≥ 0.5.19）；模型管家新增「Qwen3-VL 2B 文本编码器」「Plato Key 2B」；缺版本或缺文件时直接报错
+- 模型管家新增「Qwen3-VL 32B 文本编码器 INT4」（14.7 GB），并作为一键配齐默认；`/api/status` 的 `models.plato_ready`
+- `POST /api/settings` 新增 `ram_budget`、`spill_dir`、`text_encoder_mode`；`GET /api/engine/version` 新增 `ram_budget`、`plato_key`、`preview_linear`、`wddm_vram_floor`
+- 测试：`tests/test_low_vram.py`（显存分档、参数门槛、设置往返、一键配齐映射、假 tela 端到端）
 - 视频页新增「🎞 视频续写」（需 tela ≥ 0.5.21 的 `--extend`）：从作品库挑一段已有视频或上传一段，写续写描述、选新增时长，接着它的结尾继续生成，画面和声音无缝衔接。默认取原视频最后 39 帧（约 1.6 秒）作衔接段（可选 90 / 141 帧），画幅分辨率沿用原视频；生成后默认用 FFmpeg 拼成「原视频 + 续写」完整版（续写段单独保留）。tela 低于 0.5.21 时按钮灰掉并提示升级，接口返回 400。`/api/generate/video` 新增 `video_submode=extend` 与 `extend_video / extend_anchor_frames / extend_keep_audio / extend_join` 字段，其余模式行为不变；MCP `tela_generate_video` 同步新增可选参数
 - `GET /api/engine/version` 新增 `extend`、`oneshot_text_resident` 两个字段；tela 0.5.21 时提示其已知问题 #385（单次出片文本编码器约 15 GB 常驻内存，32 GB 及以下内存可能变慢）。推荐版本仍为 0.5.20
 - 视频生成页（React）：多参模式支持多段参考视频（≤16 段，tela ≥ 0.4.36），可上传 / 拖拽或 ↑↓ 排序 / 删除，每段可单独设送入分辨率（`--ref clip.mp4:0.23mp`），顺序即 `<Video N>` 编号
@@ -33,6 +38,11 @@
 - 模型管家新增两个可选 LoRA：`anyflow2_h3_ref2va_33b_4step_bf16` / `anyflow2_h3_t2va_33b_4step_bf16`（各约 2.8 GB，Apache-2.0，HF `sfumato-ai/AnyFlow2-H3-safetensors`）
 
 ### Changed
+- 项目主方向改为 8 GB 及以下显卡：显存自动分档 4G→3gb、6G→4gb、8G→6gb（「低显存」再降一档），>16 GB 交给 tela auto
+- 推荐 tela 版本改为 **0.5.22**（#387 修复 0.5.21 的文本编码器常驻内存 #385）；Windows 上提示 0.5.22 已知问题 #411
+- tela ≥ 0.5.22 时预览改传 `--preview linear`（0.5.22 的 `on` 会联网下载 TAEH3 预览解码器）
+- 自动选主模型时同角色优先 INT4；Viggle 自动一律先选 INT4；一键配齐的 `auto` / `newbie_ms` 都装 INT4 全家桶
+- 视频 VAE 解码固定 INT8（删除「画质优先 + ≥20 GB 显存」关掉 INT8 VAE 的分支）
 - 导入期不再有副作用：`import tmh3_studio.*` 不会再在磁盘上建 `bin/`、`outputs/*`；改为 `create_app()` 时统一创建。`tmh3_studio.main.app` 改为首次访问才创建（`from tmh3_studio.main import app` 与 `uvicorn tmh3_studio.main:app` 照常可用）。tela 版本探测在启动时后台预热，首次打开状态接口不用再等
 - 请求模型按模块拆分到 `setup/ settings/ llm/ tasks/ library/ workflows/` 各自的 `schemas.py`，`tmh3_studio.schemas` 保留为兼容层
 - 21 个枚举字段改为 `Literal`（画幅、像素档位、视频子模式、音频模式、换人引擎、打码方式、角色类型、提示词风格、时长模式、加速、超分、LoRA 模式、显存策略、写词/扩写模式等）：大小写、首尾空白自动规整，空串按默认值处理；不认识的值返回 422 并给出中文提示（「audio_mode 取值无效：'loud'，可选值为 …」）。以前这类值要么原样传给 tela 报错，要么悄悄回退成默认画幅。批量任务的 `kind` 仍接受中文别名，未收紧
@@ -50,6 +60,9 @@
 - CHANGELOG 的 `[Unreleased]` 段曾被误插进维护约定引用块，已复位
 - `mcp/bridge.py` 用到 `Any` 却没导入（F821）；清理 `updates/service.py`、`mcp/bridge.py` 未用导入与 `llm/router.py` 无占位 f-string（ruff F 全绿）
 - 视频页 AnyFlow 提示里的推荐版本兜底值仍是 0.5.18，改为 0.5.20
+
+### Removed
+- 模型目录移除 24G+ 的「官方 Ref2VA 剪枝满血主模型 INT8（魔搭直连）」与「Viggle Remake 换人模型 INT8」；已放在本地的 INT8 模型仍可识别、手动选择
 
 ## [2.0.0-alpha.1] - 2026-12-07
 

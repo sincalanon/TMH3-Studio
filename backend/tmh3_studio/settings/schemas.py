@@ -6,12 +6,15 @@ from typing import Any
 
 from pydantic import BaseModel
 
-from tmh3_studio.core.choices import VramPolicy
+from tmh3_studio.core.choices import RamBudget, TextEncoderMode, VramPolicy
 
 
 class SettingsReq(BaseModel):
     models_dir: str | None = None
     vram_policy: VramPolicy | None = None
+    ram_budget: RamBudget | None = None  # 内存上限（--ram-budget）
+    spill_dir: str | None = None  # 溢出目录（--spill-dir），空串 = tela 默认
+    text_encoder_mode: TextEncoderMode | None = None  # auto | plato_2b
     llm_api_base: str | None = None
     llm_api_key: str | None = None
     llm_model: str | None = None

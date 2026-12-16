@@ -382,8 +382,8 @@ export function VideoPage() {
           {isExtend && caps?.oneshot_text_resident && (
             <div className="hint warn" style={{ marginTop: 10 }}>
               ⚠ tela {caps.version} 单次出片会把约 15 GB
-              文本编码器一直留在内存（官方问题 #385，修复尚未发版），32 GB
-              及以下内存的电脑可能明显变慢。
+              文本编码器一直留在内存（官方问题 #385），32 GB
+              及以下内存的电脑可能明显变慢；升级到 {caps.recommended} 即可修复。
             </div>
           )}
           {d.submode === "multiref" && caps && caps.notes.length > 0 && (
@@ -562,7 +562,7 @@ export function VideoPage() {
                 title={
                   anyflowSupported
                     ? ""
-                    : `需要 tela ≥ 0.5.6，推荐 ${caps?.recommended ?? "0.5.20"}`
+                    : `需要 tela ≥ 0.5.6，推荐 ${caps?.recommended ?? "0.5.22"}`
                 }
                 onClick={() => d.set({ accel: "anyflow2" })}
               >
@@ -571,7 +571,7 @@ export function VideoPage() {
             </div>
             <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>
               {!anyflowSupported
-                ? `当前 tela ${caps?.version || "未知版本"} 不支持，需 ≥ 0.5.6（推荐 ${caps?.recommended ?? "0.5.20"}）`
+                ? `当前 tela ${caps?.version || "未知版本"} 不支持，需 ≥ 0.5.6（推荐 ${caps?.recommended ?? "0.5.22"}）`
                 : accel === "anyflow2"
                   ? anyflowInstalled
                     ? `NVIDIA AnyFlow 2.0：euler · cfg 1.0 · 默认 4 步（高级里可改 6 / 8 步），会替换方案里的加速 LoRA`
@@ -597,7 +597,7 @@ export function VideoPage() {
                     title={
                       upSupported[s]
                         ? ""
-                        : `需要 tela ≥ ${s === "x2" ? "0.5.19" : "0.5.20"}，推荐 ${caps?.recommended ?? "0.5.20"}`
+                        : `需要 tela ≥ ${s === "x2" ? "0.5.19" : "0.5.20"}，推荐 ${caps?.recommended ?? "0.5.22"}`
                     }
                     onClick={() => d.set({ upscale: s })}
                   >
@@ -607,7 +607,7 @@ export function VideoPage() {
               </div>
               <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>
                 {!upSupported.x2
-                  ? `当前 tela ${caps?.version || "未知版本"} 不支持，2× 需 ≥ 0.5.19、4× 需 ≥ 0.5.20（推荐 ${caps?.recommended ?? "0.5.20"}）`
+                  ? `当前 tela ${caps?.version || "未知版本"} 不支持，2× 需 ≥ 0.5.19、4× 需 ≥ 0.5.20（推荐 ${caps?.recommended ?? "0.5.22"}）`
                   : upscale === "off"
                     ? "可选：出片后再用 RelayVSR 放大画面，保留原帧率和音轨"
                     : upInstalled.includes(upscale)

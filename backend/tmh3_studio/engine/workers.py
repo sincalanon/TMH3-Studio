@@ -16,6 +16,7 @@ from tmh3_studio.tasks.schemas import ImageGenReq, SwapGenReq, VideoGenReq
 from tmh3_studio.tasks.manager import TASKS
 from tmh3_studio.updates.service import _spark_supported
 from tmh3_studio.engine.refs import build_multiref
+from tmh3_studio.engine.lowmem import apply_lowmem_flags
 from tmh3_studio.engine.version import capabilities as tela_capabilities
 from tmh3_studio.engine.viggle import (
     VIGGLE_MAX_PICTURES,
@@ -75,8 +76,7 @@ def _worker_gen_image(req: ImageGenReq, cfg: dict[str, Any], vram_tier: float) -
                 prompt = f"Compose scene combining {pic_tags}: {prompt}"
 
     pfile = _write_utf8_prompt_file("img", prompt)
-    if "--preview" not in cmd:
-        cmd += ["--preview", "on"]
+    cmd = apply_lowmem_flags(cmd, cfg, tela_capabilities())
     cmd += ["--prompt", f"@{pfile}", "-o", str(out_path)]
     TASKS.log(f"执行超清生图 ({size}, 参考图数={len(refs)}) ...")
     rc = TASKS.run_cmd(cmd, env={"TELA_PREVIEW_PROTO": "ansi", "NO_COLOR": ""}, capture_tela_hud=True)
@@ -270,8 +270,7 @@ def _worker_gen_video(req: VideoGenReq, cfg: dict[str, Any], vram_tier: str) -> 
             cmd += ["--ref", f"{req.ref_image.strip()}:0.92mp"]
 
     pfile = _write_utf8_prompt_file("vid", prompt)
-    if "--preview" not in cmd:
-        cmd += ["--preview", "on"]
+    cmd = apply_lowmem_flags(cmd, cfg, tela_capabilities())
     cmd += ["--prompt", f"@{pfile}", "-o", str(out_path)]
     TASKS.log(f"执行有声视频渲染 (子模式={submode}, 模型={effective_ckpt}, 尺寸={req.size}, 时长={req.seconds}秒/{frames}帧) ...")
     rc = TASKS.run_cmd(cmd, env={"TELA_PREVIEW_PROTO": "ansi", "NO_COLOR": ""}, capture_tela_hud=True)
@@ -363,8 +362,7 @@ def _worker_gen_extend(req: VideoGenReq, cfg: dict[str, Any], vram_tier: str) ->
         "--seed", str(req.seed),
         *parse_extra_cli_args(req.extra_args),
     ]
-    if "--preview" not in cmd:
-        cmd += ["--preview", "on"]
+    cmd = apply_lowmem_flags(cmd, cfg, tela_capabilities())
     cmd += ["--prompt", f"@{pfile}", "-o", str(cont_path)]
     TASKS.log(f"第 2/3 步：tela --extend 续写（模型={effective_ckpt}，衔接 {plan.anchor} 帧 + 新增 {plan.new_frames} 帧"
               f" ≈ {plan.new_seconds:g} 秒，共 {plan.total} 帧）…")
@@ -581,8 +579,7 @@ def _worker_gen_swap(req: SwapGenReq, cfg: dict[str, Any], vram_tier: str) -> di
     cmd += parse_extra_cli_args(req.extra_args)
 
     pfile = _write_utf8_prompt_file("swap", final_prompt)
-    if "--preview" not in cmd:
-        cmd += ["--preview", "on"]
+    cmd = apply_lowmem_flags(cmd, cfg, tela_capabilities())
     cmd += ["--prompt", f"@{pfile}", "-o", str(out_path)]
 
     TASKS.log(f"第 2/2 步：启动 Tela 极速角色替换 ({target_size}, 模式={req.duration_mode}) ...")
@@ -661,8 +658,7 @@ def _run_viggle_swap(req: SwapGenReq, cfg: dict[str, Any], vram_tier: Any, model
         TASKS.log("ℹ️ Viggle Remake 固定 6 步（官方 knots），已忽略自定义步数。")
     cmd += parse_extra_cli_args(req.extra_args)
     pfile = _write_utf8_prompt_file("swap", final_prompt)
-    if "--preview" not in cmd:
-        cmd += ["--preview", "on"]
+    cmd = apply_lowmem_flags(cmd, cfg, tela_capabilities())
     cmd += ["--prompt", f"@{pfile}", "-o", str(out_path)]
 
     TASKS.log(f"第 2/2 步：启动 Viggle Remake 换人（{ckpt}，{'锁定第 ' + str(pin) + ' 帧' if pin >= 0 else '不锁关键帧'}）...")

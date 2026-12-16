@@ -333,14 +333,16 @@ def _worker_download_models(model_ids: list[str], models_dir: Path) -> dict[str,
                 "print('[HF-Mirror] 镜像站=' + os.environ['HF_ENDPOINT'] + ' XET禁用=' + os.environ['HF_HUB_DISABLE_XET'] + ' 仓库=' + sys.argv[1] + ' 文件=' + sys.argv[2], flush=True)\n"
                 "try:\n"
                 "    from huggingface_hub import hf_hub_download\n"
-                "    p = hf_hub_download(repo_id=sys.argv[1], filename=sys.argv[2], local_dir=sys.argv[3])\n"
+                "    rt = sys.argv[4] if len(sys.argv) > 4 and sys.argv[4] else None\n"
+                "    p = hf_hub_download(repo_id=sys.argv[1], filename=sys.argv[2], local_dir=sys.argv[3], repo_type=rt)\n"
                 "    print('HF_DOWNLOADED_PATH=' + str(p), flush=True)\n"
                 "except Exception:\n"
                 "    traceback.print_exc()\n"
                 "    sys.exit(1)"
             )
             rc = TASKS.run_cmd(
-                [sys.executable, "-u", "-c", hf_script, item["hf_repo"], item["hf_path"], str(tmp_dl)],
+                [sys.executable, "-u", "-c", hf_script, item["hf_repo"], item["hf_path"], str(tmp_dl),
+                 item.get("hf_repo_type") or ""],
                 env={"HF_HUB_DISABLE_XET": "1", "HF_ENDPOINT": "https://hf-mirror.com"},
             )
             staged_file = tmp_dl / item["hf_path"]

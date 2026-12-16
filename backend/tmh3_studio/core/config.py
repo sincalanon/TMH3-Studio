@@ -48,6 +48,9 @@ def load_config() -> dict[str, Any]:
         "user_mode": "",
         "models_dir": default_models,
         "vram_policy": "auto",  # auto | quality | speed | low_vram
+        "ram_budget": "auto",  # auto | 8gb | 12gb | 16gb | 24gb（--ram-budget）
+        "spill_dir": "",  # --spill-dir，空 = tela 默认
+        "text_encoder_mode": "auto",  # auto | plato_2b
         "llm_api_base": "",
         "llm_api_key": "",
         "llm_model": "deepseek-chat",

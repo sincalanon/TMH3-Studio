@@ -95,9 +95,11 @@ def test_viggle_checkpoint_pick_and_quant(tmp_path):
     for n in (VIGGLE_CKPT, "viggle-remake-swap-int4.safetensors", "viggle-remake-edit-int4.safetensors"):
         with open(d / n, "wb") as f:
             f.truncate(2 * 1024 * 1024)
-    assert pick_viggle_checkpoint(str(tmp_path), "auto", 24) == VIGGLE_CKPT
-    assert pick_viggle_checkpoint(str(tmp_path), "auto", 12) == "viggle-remake-swap-int4.safetensors"
-    assert pick_viggle_checkpoint(str(tmp_path), "minimax_h3_ref2va_pruned_int8_convrot.safetensors", 24) == VIGGLE_CKPT
+    # 8G 以内显卡方向：自动一律先选 INT4，不再按 24 GB 切 INT8；INT8 仍可显式指定
+    assert pick_viggle_checkpoint(str(tmp_path), "auto", 24) == "viggle-remake-swap-int4.safetensors"
+    assert pick_viggle_checkpoint(str(tmp_path), "auto", 8) == "viggle-remake-swap-int4.safetensors"
+    assert pick_viggle_checkpoint(str(tmp_path), VIGGLE_CKPT, 8) == VIGGLE_CKPT
+    assert pick_viggle_checkpoint(str(tmp_path), "minimax_h3_ref2va_pruned_int8_convrot.safetensors", 8) == "viggle-remake-swap-int4.safetensors"
     assert viggle_quant_flags(VIGGLE_CKPT) == ["--quant", "dit=int8", "--quant", "text=int8"]
     assert viggle_quant_flags("viggle-remake-swap-int4.safetensors") == ["--quant", "dit=w4a8"]
     assert viggle_quant_flags("viggle-remake-swap-nvfp4.safetensors") == []

@@ -1321,6 +1321,14 @@ export interface components {
             extend: boolean;
             /** Oneshot Text Resident */
             oneshot_text_resident: boolean;
+            /** Ram Budget */
+            ram_budget: boolean;
+            /** Plato Key */
+            plato_key: boolean;
+            /** Preview Linear */
+            preview_linear: boolean;
+            /** Wddm Vram Floor */
+            wddm_vram_floor: boolean;
             /** Notes */
             notes: string[];
         } & {
@@ -1643,6 +1651,11 @@ export interface components {
              * @default false
              */
             ready_for_viggle: boolean;
+            /**
+             * Plato Ready
+             * @default false
+             */
+            plato_ready: boolean;
         } & {
             [key: string]: unknown;
         };
@@ -1743,6 +1756,12 @@ export interface components {
             models_dir?: string | null;
             /** Vram Policy */
             vram_policy?: ("auto" | "quality" | "speed" | "low_vram") | null;
+            /** Ram Budget */
+            ram_budget?: ("auto" | "8gb" | "12gb" | "16gb" | "24gb") | null;
+            /** Spill Dir */
+            spill_dir?: string | null;
+            /** Text Encoder Mode */
+            text_encoder_mode?: ("auto" | "plato_2b") | null;
             /** Llm Api Base */
             llm_api_base?: string | null;
             /** Llm Api Key */
@@ -1773,6 +1792,21 @@ export interface components {
             models_dir: string;
             /** Vram Policy */
             vram_policy: string;
+            /**
+             * Ram Budget
+             * @default auto
+             */
+            ram_budget: string;
+            /**
+             * Spill Dir
+             * @default
+             */
+            spill_dir: string;
+            /**
+             * Text Encoder Mode
+             * @default auto
+             */
+            text_encoder_mode: string;
             /** Llm Api Base */
             llm_api_base: string;
             /** Llm Api Key */

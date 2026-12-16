@@ -19,12 +19,26 @@ const VRAM_POLICIES: readonly VramPolicy[] = ["auto", "quality", "speed", "low_v
 const asVramPolicy = (v: string | null | undefined): VramPolicy =>
   VRAM_POLICIES.includes(v as VramPolicy) ? (v as VramPolicy) : "auto";
 
+type RamBudget = NonNullable<SettingsReq["ram_budget"]>;
+const RAM_BUDGETS: readonly RamBudget[] = ["auto", "8gb", "12gb", "16gb", "24gb"];
+const asRamBudget = (v: string | null | undefined): RamBudget =>
+  RAM_BUDGETS.includes(v as RamBudget) ? (v as RamBudget) : "auto";
+type TextEncoderMode = NonNullable<SettingsReq["text_encoder_mode"]>;
+const asTextEncoderMode = (v: string | null | undefined): TextEncoderMode => (v === "plato_2b" ? "plato_2b" : "auto");
+
 function GeneralTab() {
   const { data } = useStatus();
   const qc = useQueryClient();
   const [form, setForm] = useState<SettingsReq>({});
   useEffect(() => {
-    if (data) setForm({ models_dir: data.config.models_dir, vram_policy: asVramPolicy(data.config.vram_policy) });
+    if (data)
+      setForm({
+        models_dir: data.config.models_dir,
+        vram_policy: asVramPolicy(data.config.vram_policy),
+        ram_budget: asRamBudget(data.config.ram_budget),
+        spill_dir: data.config.spill_dir ?? "",
+        text_encoder_mode: asTextEncoderMode(data.config.text_encoder_mode),
+      });
   }, [data]);
   const save = useMutation({ mutationFn: () => settingsApi.save(form), onSuccess: () => qc.invalidateQueries({ queryKey: qk.status }) });
   return (
@@ -37,11 +51,36 @@ function GeneralTab() {
         <div className="field">
           <label>显存策略</label>
           <select value={form.vram_policy ?? "auto"} onChange={(e) => setForm({ ...form, vram_policy: asVramPolicy(e.target.value) })}>
-            <option value="auto">自动（按显存匹配）</option>
+            <option value="auto">自动（按显存分档：4G→3gb、6G→4gb、8G→6gb 上限）</option>
             <option value="quality">画质优先</option>
             <option value="speed">速度优先</option>
-            <option value="low_vram">低显存</option>
+            <option value="low_vram">低显存（再降一档，桌面占显存多时用）</option>
           </select>
+        </div>
+        <div className="field">
+          <label>内存上限（--ram-budget）</label>
+          <select value={form.ram_budget ?? "auto"} onChange={(e) => setForm({ ...form, ram_budget: asRamBudget(e.target.value) })}>
+            <option value="auto">自动（tela 自己检测内存）</option>
+            <option value="8gb">8 GB</option>
+            <option value="12gb">12 GB</option>
+            <option value="16gb">16 GB</option>
+            <option value="24gb">24 GB</option>
+          </select>
+          <div className="hint">放不下的权重会写到溢出目录、出片时流式读取。16 GB 内存的电脑开着浏览器等软件时，可设 8–12 GB 防止卡死。需 tela ≥ 0.5.18。</div>
+        </div>
+        <div className="field">
+          <label>溢出目录（--spill-dir，留空 = tela 默认）</label>
+          <input value={form.spill_dir ?? ""} placeholder="例如 D:\tela-spill（建议放在 NVMe 固态盘）" onChange={(e) => setForm({ ...form, spill_dir: e.target.value })} />
+        </div>
+        <div className="field">
+          <label>文本编码器</label>
+          <select value={form.text_encoder_mode ?? "auto"} onChange={(e) => setForm({ ...form, text_encoder_mode: asTextEncoderMode(e.target.value) })}>
+            <option value="auto">标准（Qwen3-VL 32B，INT4 优先）</option>
+            <option value="plato_2b" disabled={!data?.models.plato_ready && form.text_encoder_mode !== "plato_2b"}>
+              极省内存（Qwen3-VL 2B + Plato Key）{data?.models.plato_ready ? "" : " · 未下载"}
+            </option>
+          </select>
+          <div className="hint">极省内存模式省磁盘和内存、提示词编码更快，但画面与 32B 不完全一致。需先在模型管家下载「Qwen3-VL 2B 文本编码器」和「Plato Key 2B」，tela ≥ 0.5.19。</div>
         </div>
         <div className="row">
           <button className="btn primary" onClick={() => save.mutate()} disabled={save.isPending}>保存</button>

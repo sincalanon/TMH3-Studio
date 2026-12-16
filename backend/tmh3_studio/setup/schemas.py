@@ -17,7 +17,7 @@ class NewbieSetupReq(BaseModel):
 
 class NewbieBootstrapReq(BaseModel):
     path: str
-    bundle: NewbieBundle = "auto"  # auto | newbie_ms | newbie_lite
+    bundle: NewbieBundle = "auto"  # auto | newbie_lite（newbie_ms 为旧值，按 newbie_lite 处理）
 
 
 class DownloadReq(BaseModel):
