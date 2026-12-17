@@ -4,6 +4,7 @@ import type {
   BatchListResponse,
   BatchState,
   EngineCapabilities,
+  HardwareReport,
   ImageGenReq,
   LibraryPage,
   LocalVersions,
@@ -102,6 +103,15 @@ export const mcpApi = {
   status: () => get<McpStatus>("/api/mcp/status"),
   restart: () => post<Ok>("/api/mcp/restart"),
   stop: () => post<Ok>("/api/mcp/stop"),
+};
+
+/** 首次配置向导（旧接口路径不变，新增 /api/setup/hardware） */
+export const setupApi = {
+  hardware: () => get<HardwareReport>("/api/setup/hardware"),
+  pickFolder: () => post<{ path: string }>("/api/pick-folder"),
+  newbie: (path: string) => post<Ok & { models_dir: string }>("/api/setup-newbie", { path }),
+  comfyui: (path: string) => post<Ok & { models_dir: string; linked_count: number }>("/api/setup-comfyui", { path }),
+  downloadModels: (modelIds: string[]) => post<Ok>("/api/download-models", { model_ids: modelIds }),
 };
 
 export const updateApi = {

@@ -36,6 +36,7 @@ export type BatchSummary = S["BatchSummary"];
 export type BatchListResponse = S["BatchListResponse"];
 export type WorkflowPreset = S["WorkflowPreset"];
 export type WorkflowsResponse = S["WorkflowsResponse"];
+export type HardwareReport = S["HardwareReport"];
 
 export interface UploadResponse {
   ok: boolean;

@@ -71,7 +71,7 @@ TMH3-Studio/
 │       ├── core/                paths（根目录解析）、config（配置/方案文件）、system（GPU/CUDA/驱动/内存探测）
 │       ├── engine/              tela CLI 薄封装：flags（参数拼装）、progress（进度解析）、workers（生图/视频/换人）、
 │       │                        swap_prompt、doctor、model_registry、h3_prompt_format
-│       ├── tasks/               manager（单 GPU 串行队列）、runner（批量执行入口）、materials（素材校验）、router
+│       ├── tasks/               manager（TASKS 门面）= batch_queue（批次队列）+ process_runner（子进程）、runner（批量执行入口）、materials（素材校验）、router
 │       ├── library/             作品库、缩略图、媒体探测、sidecar 元数据、上传
 │       ├── workflows/           方案库
 │       ├── llm/                 AI 写提示词、看图识别、提示词润色（OpenAI 兼容）

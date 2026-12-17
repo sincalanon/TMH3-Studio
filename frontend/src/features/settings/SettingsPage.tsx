@@ -4,6 +4,7 @@
  */
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { llmApi, mcpApi, settingsApi } from "@/api/endpoints";
 import type { SettingsReq } from "@/api/types";
 import { Card } from "@/components/ui/Card";
@@ -41,8 +42,9 @@ function GeneralTab() {
       });
   }, [data]);
   const save = useMutation({ mutationFn: () => settingsApi.save(form), onSuccess: () => qc.invalidateQueries({ queryKey: qk.status }) });
+  const nav = useNavigate();
   return (
-    <Card title="常用">
+    <Card title="常用" extra={<button className="btn sm" onClick={() => nav("/setup")}>🧭 重新运行首次配置向导</button>}>
       <div style={{ display: "grid", gap: 12, maxWidth: 640 }}>
         <div className="field">
           <label>模型目录（可直接填 ComfyUI 的 models 目录）</label>

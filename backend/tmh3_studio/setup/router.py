@@ -11,12 +11,20 @@ from fastapi import HTTPException
 from tmh3_studio.core.config import load_config, save_config
 from tmh3_studio.core.system import set_persistent_env_models
 from tmh3_studio.engine.model_registry import flatten_subfolders_with_hardlinks, scan_models_directory
+from tmh3_studio.responses import HardwareReport
+from tmh3_studio.setup.hardware import hardware_report
 from tmh3_studio.setup.schemas import ComfySetupReq, DownloadReq, NewbieBootstrapReq, NewbieSetupReq, QuantizeReq
 from tmh3_studio.setup.service import resolve_comfy_models_dir, try_copy_cublas_from_paths, worker_download_models, worker_fix_all_env, worker_fix_cublas, worker_fix_ffmpeg, worker_quantize_int4
 from tmh3_studio.tasks.manager import TASKS
 from fastapi import APIRouter
 
 router = APIRouter()
+
+@router.get("/api/setup/hardware", response_model=HardwareReport, response_model_exclude_unset=True)
+def api_setup_hardware() -> dict[str, Any]:
+    """首次配置向导第 1 步：显卡 / 显存档位 / 内存 / tela / 运行库 / 推荐模型与参数上限。"""
+    return hardware_report()
+
 
 @router.post("/api/pick-folder")
 def api_pick_folder() -> dict[str, str]:

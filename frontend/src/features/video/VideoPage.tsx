@@ -13,7 +13,7 @@ import { Card } from "@/components/ui/Card";
 import { ErrorBox } from "@/components/ui/ErrorBox";
 import { SlotUpload } from "@/components/ui/SlotUpload";
 import {
-  useEngineCaps,
+  useEngineCaps, useHardware,
   useStatus,
   useTask,
   useWorkflows,
@@ -107,6 +107,7 @@ export function VideoPage() {
   const { data: status } = useStatus();
   const { data: task } = useTask();
   const { data: caps } = useEngineCaps();
+  const { data: hw } = useHardware();
   const promptRef = useRef<HTMLTextAreaElement>(null);
   // 旧会话的草稿里没有 extend 这一格，取不到时按空串处理
   const prompt = d.prompts[d.submode] ?? "";
@@ -506,6 +507,12 @@ export function VideoPage() {
               ? `在原视频后面新增约 ${d.seconds} 秒；画幅和分辨率沿用原视频（不重新缩放，衔接处不会变糊）`
               : `当前：${d.ratio} · ${d.res}p · ${w}×${h} · ${d.seconds} 秒`}
           </div>
+          {hw && hw.vram_tier !== "unknown" && hw.vram_tier !== ">16G" && (
+            (!isExtend && d.res > hw.video_max_res) || d.seconds > hw.video_max_seconds || d.upscale !== "off") && (
+            <div className="hint warn" style={{ marginTop: 8 }}>
+              ⚠ {hw.vram_tier} 显卡建议 ≤ {hw.video_max_res}p、≤ {hw.video_max_seconds} 秒、不开超分；超出也能出片，但会更慢，显存紧时可能失败。
+            </div>
+          )}
         </Card>
 
         <Card>

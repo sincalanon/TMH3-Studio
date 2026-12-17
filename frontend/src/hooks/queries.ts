@@ -1,6 +1,6 @@
 /** 服务端状态 hooks：轮询节奏与旧版一致（性能 3 秒、任务运行中 1 秒）。 */
 import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { batchApi, engineApi, libraryApi, mcpApi, systemApi, taskApi, updateApi, workflowApi } from "@/api/endpoints";
+import { batchApi, engineApi, libraryApi, mcpApi, setupApi, systemApi, taskApi, updateApi, workflowApi } from "@/api/endpoints";
 
 export const qk = {
   status: ["status"] as const,
@@ -14,12 +14,16 @@ export const qk = {
   mcp: ["mcp"] as const,
   versions: ["versions"] as const,
   engine: ["engineVersion"] as const,
+  hardware: ["setupHardware"] as const,
 };
 
 export const useStatus = () => useQuery({ queryKey: qk.status, queryFn: systemApi.status, staleTime: 30_000 });
 
 /** tela 版本与能力：启动后很少变化，5 分钟内复用 */
 export const useEngineCaps = () => useQuery({ queryKey: qk.engine, queryFn: () => engineApi.version(), staleTime: 300_000 });
+
+/** 首次配置向导 / 视频页：显卡档位与推荐参数（显卡不会变，10 分钟内复用） */
+export const useHardware = () => useQuery({ queryKey: qk.hardware, queryFn: setupApi.hardware, staleTime: 600_000 });
 
 export const usePerformance = () =>
   useQuery({ queryKey: qk.perf, queryFn: systemApi.performance, refetchInterval: 3000 });

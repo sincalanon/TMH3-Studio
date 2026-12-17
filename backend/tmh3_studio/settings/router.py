@@ -66,6 +66,8 @@ def api_save_settings(req: SettingsReq) -> dict[str, Any]:
         cfg["spill_dir"] = req.spill_dir.strip().strip('"')
     if req.text_encoder_mode is not None:
         cfg["text_encoder_mode"] = req.text_encoder_mode
+    if req.onboarding_done is not None:
+        cfg["onboarding_done"] = bool(req.onboarding_done)
     if req.llm_api_base is not None:
         cfg["llm_api_base"] = req.llm_api_base.strip()
     if req.llm_api_key is not None:

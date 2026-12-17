@@ -15,6 +15,7 @@ class SettingsReq(BaseModel):
     ram_budget: RamBudget | None = None  # 内存上限（--ram-budget）
     spill_dir: str | None = None  # 溢出目录（--spill-dir），空串 = tela 默认
     text_encoder_mode: TextEncoderMode | None = None  # auto | plato_2b
+    onboarding_done: bool | None = None  # 首次配置向导完成 / 跳过
     llm_api_base: str | None = None
     llm_api_key: str | None = None
     llm_model: str | None = None

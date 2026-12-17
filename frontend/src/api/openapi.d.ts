@@ -697,6 +697,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/setup/hardware": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Api Setup Hardware
+         * @description 首次配置向导第 1 步：显卡 / 显存档位 / 内存 / tela / 运行库 / 推荐模型与参数上限。
+         */
+        get: operations["api_setup_hardware_api_setup_hardware_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/pick-folder": {
         parameters: {
             query?: never;
@@ -1196,6 +1216,19 @@ export interface components {
              */
             file: string;
         };
+        /** BundleModel */
+        BundleModel: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Size Gb */
+            size_gb: number;
+            /** Installed */
+            installed: boolean;
+        } & {
+            [key: string]: unknown;
+        };
         /** CatalogEntry */
         CatalogEntry: {
             /** Id */
@@ -1412,6 +1445,61 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** HardwareReport */
+        HardwareReport: {
+            /** Gpu Name */
+            gpu_name: string;
+            /** Has Gpu */
+            has_gpu: boolean;
+            /** Driver Version */
+            driver_version: string;
+            /** Driver Ok */
+            driver_ok: boolean;
+            /** Vram Total Gb */
+            vram_total_gb: number;
+            /** Ram Total Gb */
+            ram_total_gb: number;
+            /** Vram Tier */
+            vram_tier: string;
+            /** Gpu Support */
+            gpu_support: string;
+            /** Vram Budget */
+            vram_budget: string;
+            /** Tela Version */
+            tela_version: string;
+            /** Tela Recommended */
+            tela_recommended: string;
+            /** Tela Upgrade */
+            tela_upgrade: boolean;
+            /** Cuda Ok */
+            cuda_ok: boolean;
+            /** Ffmpeg Ok */
+            ffmpeg_ok: boolean;
+            /** Models Dir */
+            models_dir: string;
+            /** Disk Free Gb */
+            disk_free_gb: number;
+            /** Onboarding Done */
+            onboarding_done: boolean;
+            /** Bundle */
+            bundle: string;
+            /** Bundle Models */
+            bundle_models: components["schemas"]["BundleModel"][];
+            /** Download Gb */
+            download_gb: number;
+            /** Suggested Text Encoder */
+            suggested_text_encoder: string;
+            /** Suggested Ram Budget */
+            suggested_ram_budget: string;
+            /** Video Max Res */
+            video_max_res: number;
+            /** Video Max Seconds */
+            video_max_seconds: number;
+            /** Warnings */
+            warnings: string[];
+        } & {
+            [key: string]: unknown;
         };
         /** ImageGenReq */
         ImageGenReq: {
@@ -1762,6 +1850,8 @@ export interface components {
             spill_dir?: string | null;
             /** Text Encoder Mode */
             text_encoder_mode?: ("auto" | "plato_2b") | null;
+            /** Onboarding Done */
+            onboarding_done?: boolean | null;
             /** Llm Api Base */
             llm_api_base?: string | null;
             /** Llm Api Key */
@@ -3464,6 +3554,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    api_setup_hardware_api_setup_hardware_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HardwareReport"];
                 };
             };
         };

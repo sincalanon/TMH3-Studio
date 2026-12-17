@@ -18,6 +18,7 @@
 > 新改动追加在这里（按 Added / Changed / Fixed / Removed 分类，每条一行）。
 
 ### Added
+- 首次配置向导（`/setup`）：硬件检测 → 模型目录（全新下载 / 关联 ComfyUI）→ 下载与环境补齐 → 完成；新接口 `GET /api/setup/hardware`（显卡支持、显存档位、实际显存上限、推荐模型、视频建议上限、警告），`POST /api/settings` 新增 `onboarding_done`；视频页超出档位建议时提示（`tests/test_setup_wizard.py`，假 4/6/8/12/16/24 GB 卡）
 - 设置页「内存上限」（`--ram-budget`，tela ≥ 0.5.18）与「溢出目录」（`--spill-dir`）：16 GB 内存的电脑也能把放不下的权重从 NVMe 流式读取；默认不传
 - 设置页「文本编码器 → 极省内存」：Qwen3-VL 2B + Plato Key（`--text-encoder` + `--plato-key`，tela ≥ 0.5.19）；模型管家新增「Qwen3-VL 2B 文本编码器」「Plato Key 2B」；缺版本或缺文件时直接报错
 - 模型管家新增「Qwen3-VL 32B 文本编码器 INT4」（14.7 GB），并作为一键配齐默认；`/api/status` 的 `models.plato_ready`

@@ -278,3 +278,39 @@ class WorkflowPreset(_Open):
 class WorkflowsResponse(_Open):
     version: int | None = None
     workflows: dict[str, WorkflowPreset]
+
+
+# ---------- 首次配置向导 ----------
+class BundleModel(_Open):
+    id: str
+    name: str
+    size_gb: Num
+    installed: bool
+
+
+class HardwareReport(_Open):
+    gpu_name: str
+    has_gpu: bool
+    driver_version: str
+    driver_ok: bool
+    vram_total_gb: Num
+    ram_total_gb: Num
+    vram_tier: str  # 4G | 6G | 8G | 12G | 16G | >16G | unknown
+    gpu_support: str  # ok | source_build | unsupported | unknown
+    vram_budget: str  # 实际会传的 --vram-budget，auto = 不传
+    tela_version: str
+    tela_recommended: str
+    tela_upgrade: bool
+    cuda_ok: bool
+    ffmpeg_ok: bool
+    models_dir: str
+    disk_free_gb: Num
+    onboarding_done: bool
+    bundle: str
+    bundle_models: list[BundleModel]
+    download_gb: Num
+    suggested_text_encoder: str  # auto | plato_2b
+    suggested_ram_budget: str
+    video_max_res: int
+    video_max_seconds: int
+    warnings: list[str]
