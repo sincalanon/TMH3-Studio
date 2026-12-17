@@ -157,7 +157,10 @@ TMH3-Studio/
 
 ## 4. 桌面壳方案（Phase 5）
 
-**Tauri 2（首选）**：Rust 侧只做三件事——启动/守护 Python 后端进程（sidecar 方式运行 `bootstrap.ps1` 或打包好的嵌入式 Python）、等待 `/api/health` 就绪、加载 `http://127.0.0.1:17860`。窗口用原生标题栏（`decorations: true`），省掉自绘按钮。更新用 `tauri-plugin-updater` 替代旧版自写的 zip 替换逻辑。
+**Tauri 2（已实现，`desktop-tauri/src-tauri/src/main.rs`）**：Rust 侧只做壳——用包里的 `python_embeded\python.exe -m tmh3_studio` 拉起后端（无控制台窗口，日志写 `.tela-studio-userdata/backend.log`）、轮询 `/api/health`（最多 180 秒，期间显示 `desktop-tauri/boot/` 启动页）、就绪后加载 `http://127.0.0.1:17860`；17860 上已有后端则直接复用。后端意外退出 10 分钟内自动重启最多 3 次；退出应用时 `taskkill /T` 连同 tela 子进程一起结束。单实例（`tauri-plugin-single-instance`）、托盘（显示主窗口 / 退出）、原生标题栏。
+**updater 尚未接入**：`tauri-plugin-updater` 需要一对签名密钥（公钥写进配置、私钥放 GitHub Secrets），等密钥生成后再加。
+
+**免安装包**：`tools/package_portable.py` 组装 `TMH3-Studio-<版本>-win-x64.zip`：嵌入式 Python 3.12（`pip --platform win_amd64` 交叉安装依赖，任意系统可打包）+ tela 推荐版本（cu128，SHA256 校验）+ 后端 + 前端 dist + Tauri exe。CI：`.github/workflows/package-windows.yml`（Linux 跑测试 → Windows 编壳、打包、冒烟测试嵌入式 Python 能起后端 → 上传产物；`v*` 标签自动发 Release）。
 预期：安装包从 Electron 的 ~150MB 壳降到 ~10MB，常驻内存从 ~250MB 降到 ~60MB（WebView2 系统共享）。
 
 **风险与回退**：tela + CUDA 运行库本身 1GB+，壳体积占比有限；若 WebView2 在用户机器上缺失或渲染异常，继续使用 `desktop-electron/`（已适配新目录）。

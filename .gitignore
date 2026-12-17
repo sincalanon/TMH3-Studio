@@ -1,10 +1,10 @@
 # 上游 sfumato-ai/tela 二进制与资产（用户自行从官方 Releases 获取，严禁提交）
 bin/*
 !bin/tela.version
-assets/
-include/
-lib/
-presets/
+/assets/
+/include/
+/lib/
+/presets/
 
 # 本地运行时
 python_embeded/

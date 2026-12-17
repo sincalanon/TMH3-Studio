@@ -154,7 +154,7 @@ function VersionTab() {
         <dt>客户端</dt><dd>{data?.client}</dd>
         <dt>tela 主程序</dt><dd>{data?.tela || "未检测到"}</dd>
       </div>
-      <div className="hint" style={{ marginTop: 12 }}>检查更新 / 一键更新在 Phase 5 随新桌面壳一起迁移（Tauri updater）。</div>
+      <div className="hint" style={{ marginTop: 12 }}>一键更新（Tauri updater）等签名密钥就绪后接入；目前请下载新版免安装包覆盖（模型与作品不受影响）。</div>
     </Card>
   );
 }

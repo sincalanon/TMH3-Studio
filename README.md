@@ -8,7 +8,7 @@
 **推理全部由 tela 二进制完成，本项目只做 UI + 编排层。**
 
 > 2.0 是对 [hb88888888/Tela-MinimaxH3-Studio](https://github.com/hb88888888/Tela-MinimaxH3-Studio) v1.2.0 的架构重构：
-> 后端拆分为模块化 FastAPI 包，前端用 TypeScript + React + Vite 重写，桌面壳计划迁移到 Tauri 2。
+> 后端拆分为模块化 FastAPI 包，前端用 TypeScript + React + Vite 重写，桌面壳为 Tauri 2（Electron 壳保留作回退）。
 > 前端界面最初来自 [panxxpan/Tela-H3-Studio](https://github.com/panxxpan/Tela-H3-Studio)。非官方第三方项目，与 Sfumato AI、MiniMax 无关联。
 
 - 架构与决策：[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
@@ -53,8 +53,16 @@ npm run gen:api                  # 后端运行时，按 OpenAPI 重新生成请
 
 ## Windows 使用
 
-把 tela 官方包里的 `bin/`、`assets/`、`presets/` 放到仓库根，先 `cd frontend && npm run build`，然后双击 `start-tmh3-studio.bat`。
+**免安装包（推荐）**：解压 `TMH3-Studio-<版本>-win-x64.zip`（路径不要有中文和空格），双击 `TMH3-Studio.exe`。第一次打开进入「首次配置」：检测显卡档位 → 选模型目录 → 一键下载 INT4 模型。
+包里已带 tela（推荐版本，含 CUDA 12 运行库）、嵌入式 Python 和全部依赖；壳打不开时用 `启动 TMH3 Studio.bat`。
+
+自己打包：`cd frontend && npm ci && npm run build && cd .. && python3 tools/package_portable.py [--tauri-exe <exe>]`（任意系统都能跑），
+或在 GitHub Actions 手动运行 `package-windows`（推 `v*` 标签时自动发 Release）。
+
+**从源码运行**：把 tela 官方包里的 `bin/`、`assets/`、`presets/` 放到仓库根，先 `cd frontend && npm run build`，然后双击 `start-tela-studio.bat`。
 引导脚本会寻找（或自动下载）Python、安装依赖、拉起 MCP 桥接（17861）并打开中台（17860）。
+
+**显卡范围**：主要支持 8 GB 及以下显存的 RTX 30 / 40 / 50（4 / 6 / 8 GB 分档自动设显存上限）；RTX 20 / GTX 16 需自行编译 tela；>16 GB 不单独调优。
 
 ## 兼容性
 
