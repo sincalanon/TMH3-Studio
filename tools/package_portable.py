@@ -175,6 +175,12 @@ def make_zip(stage: Path) -> Path:
 
 
 def main() -> None:
+    # Windows 控制台默认 cp1252 / gbk，打印中文和符号会抛 UnicodeEncodeError
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(encoding="utf-8", errors="replace")
+        except Exception:
+            pass
     ap = argparse.ArgumentParser(description="生成 TMH3 Studio Windows 免安装包")
     ap.add_argument("--out", default=str(REPO / "dist"), help="输出目录（默认 dist/）")
     ap.add_argument("--cache", default=str(REPO / ".cache/package"), help="下载缓存目录")
