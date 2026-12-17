@@ -2,6 +2,7 @@
 """workflows.router — split from legacy studio/app.py."""
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from fastapi import HTTPException
@@ -13,6 +14,8 @@ from tmh3_studio.responses import WorkflowsResponse
 
 router = APIRouter()
 
+MCP_NAME_RE = re.compile(r"[A-Za-z0-9_-]{1,64}")
+
 @router.get("/api/workflows", response_model=WorkflowsResponse, response_model_exclude_unset=True)
 def api_workflows_list() -> dict[str, Any]:
     return load_workflows()
@@ -20,12 +23,21 @@ def api_workflows_list() -> dict[str, Any]:
 
 @router.post("/api/workflows/save")
 def api_workflows_save(req: WorkflowSaveReq) -> dict[str, Any]:
-    if not req.name.strip():
+    name = req.name.strip()
+    if not name:
         raise HTTPException(status_code=400, detail="工作流名不能为空")
     data = load_workflows()
-    data.setdefault("workflows", {})[req.name.strip()] = req.config
+    wfs = data.setdefault("workflows", {})
+    # 新方案的名字就是 MCP 调用名（tela_workflow_run(name=...)），只许英文/数字/下划线/短横线；
+    # 已存在的旧名字照旧可以覆盖保存，不让历史数据存不了
+    if name not in wfs and not MCP_NAME_RE.fullmatch(name):
+        raise HTTPException(status_code=400, detail="MCP 调用名只能用英文字母、数字、下划线、短横线，例如 pika-2step")
+    kind = str((req.config or {}).get("kind") or "video").lower()
+    if kind not in ("image", "video", "swap"):
+        raise HTTPException(status_code=400, detail=f"方案类型不对：{kind}（只支持 image / video / swap）")
+    wfs[name] = req.config
     save_workflows(data)
-    return {"ok": True, "name": req.name.strip(), "workflows": data}
+    return {"ok": True, "name": name, "workflows": data}
 
 
 @router.post("/api/workflows/delete")

@@ -7,14 +7,14 @@ import os
 from pathlib import Path
 import socket
 import subprocess
-import sys
 import time
 from typing import Any
 
 from fastapi import HTTPException
-import requests
 from tmh3_studio.core.paths import ROOT_DIR
-from tmh3_studio.mcp.service import MCP_AUTOSTART_SCRIPT, MCP_BRIDGE_LOG, MCP_BRIDGE_SCRIPT, MCP_BRIDGE_URL, MCP_RUN_NAME, mcp_autostart_read, mcp_bridge_pid, mcp_last_activity, mcp_log_tail
+from tmh3_studio.core.config import load_config
+from tmh3_studio.mcp.service import MCP_AUTOSTART_SCRIPT, MCP_BRIDGE_LOG, MCP_BRIDGE_SCRIPT, MCP_BRIDGE_URL, MCP_RUN_NAME, mcp_autostart_read, mcp_bridge_pid, local_http, mcp_last_activity, mcp_log_read, mcp_log_tail, mcp_python_exe, mcp_spawn_bridge, mcp_with_app_enabled
+from tmh3_studio.responses import McpAutostartResponse, McpLogResponse
 from fastapi import APIRouter
 
 router = APIRouter()
@@ -25,7 +25,7 @@ def api_mcp_status() -> dict[str, Any]:
     detail: dict[str, Any] = {}
     healthy = False
     try:
-        r = requests.get(MCP_BRIDGE_URL + "/health", timeout=3)
+        r = local_http().get(MCP_BRIDGE_URL + "/health", timeout=3)
         r.raise_for_status()
         detail = r.json()
         healthy = bool(detail.get("ok")) and bool(detail.get("tools"))
@@ -58,8 +58,15 @@ def api_mcp_status() -> dict[str, Any]:
         "error": detail.get("error", ""),
         "log_file": str(MCP_BRIDGE_LOG),
         "log_tail": mcp_log_tail(),
+        "with_app": mcp_with_app_enabled(load_config()),
         "checked_at": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
     }
+
+
+@router.get("/api/mcp/log", response_model=McpLogResponse, response_model_exclude_unset=True)
+def api_mcp_log(lines: int = 200) -> dict[str, Any]:
+    """日志查看器：桥接日志末尾 N 行（1~1000）。"""
+    return mcp_log_read(lines)
 
 
 @router.post("/api/mcp/open-log")
@@ -118,19 +125,11 @@ def api_mcp_restart() -> dict[str, Any]:
     if not MCP_BRIDGE_SCRIPT.is_file():
         raise HTTPException(status_code=500, detail="未找到桥接脚本 tela_mcp_bridge.py")
     # 优先用 pythonw.exe 拉起桥接，彻底避免控制台黑框；缺失时退回 sys.executable + CREATE_NO_WINDOW
-    bridge_exe = Path(sys.executable).with_name("pythonw.exe")
-    if not bridge_exe.is_file():
-        bridge_exe = Path(sys.executable)
-    subprocess.Popen(
-        [str(bridge_exe), str(MCP_BRIDGE_SCRIPT), "--port", "17861"],
-        cwd=str(ROOT_DIR),
-        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
-        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-    )
+    mcp_spawn_bridge(ROOT_DIR)
     for _ in range(12):
         time.sleep(0.5)
         try:
-            r = requests.get(MCP_BRIDGE_URL + "/health", timeout=2)
+            r = local_http().get(MCP_BRIDGE_URL + "/health", timeout=2)
             if r.ok and r.json().get("ok"):
                 result = api_mcp_status()
                 result["restarted"] = True
@@ -144,7 +143,7 @@ def api_mcp_restart() -> dict[str, Any]:
     return result
 
 
-@router.get("/api/mcp/autostart")
+@router.get("/api/mcp/autostart", response_model=McpAutostartResponse, response_model_exclude_unset=True)
 def api_mcp_autostart_get() -> dict[str, Any]:
     return mcp_autostart_read()
 
@@ -152,6 +151,8 @@ def api_mcp_autostart_get() -> dict[str, Any]:
 @router.post("/api/mcp/autostart")
 def api_mcp_autostart_set(req: dict[str, Any]) -> dict[str, Any]:
     enable = bool(req.get("enabled"))
+    if os.name != "nt":
+        raise HTTPException(status_code=400, detail="开机自启只支持 Windows；其他系统请用「随 TMH3 Studio 一起启动」")
     try:
         import winreg
         key = winreg.OpenKey(winreg.HKEY_CURRENT_USER,
@@ -161,9 +162,7 @@ def api_mcp_autostart_set(req: dict[str, Any]) -> dict[str, Any]:
             if enable:
                 if not MCP_AUTOSTART_SCRIPT.is_file():
                     raise HTTPException(status_code=500, detail="未找到开机自启脚本 mcp-autostart.ps1")
-                py_exe = Path(sys.executable).with_name("pythonw.exe")
-                if not py_exe.is_file():
-                    py_exe = Path(sys.executable)
+                py_exe = mcp_python_exe()
                 ps_exe = Path(os.environ.get("WINDIR", r"C:\Windows")) / "System32" / "WindowsPowerShell" / "v1.0" / "powershell.exe"
                 command = (f'"{ps_exe}" -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass '
                            f'-File "{MCP_AUTOSTART_SCRIPT}" -PyExe "{py_exe}"')

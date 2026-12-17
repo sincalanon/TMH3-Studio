@@ -8,6 +8,8 @@ import type {
   ImageGenReq,
   LibraryPage,
   LocalVersions,
+  McpAutostart,
+  McpLog,
   McpStatus,
   PerformanceResponse,
   SettingsReq,
@@ -103,6 +105,10 @@ export const mcpApi = {
   status: () => get<McpStatus>("/api/mcp/status"),
   restart: () => post<Ok>("/api/mcp/restart"),
   stop: () => post<Ok>("/api/mcp/stop"),
+  log: (lines: number) => get<McpLog>("/api/mcp/log", { lines }),
+  openLog: () => post<{ ok: boolean; path: string; folder: string }>("/api/mcp/open-log"),
+  autostart: () => get<McpAutostart>("/api/mcp/autostart"),
+  setAutostart: (enabled: boolean) => post<McpAutostart & Ok>("/api/mcp/autostart", { enabled }),
 };
 
 /** 首次配置向导（旧接口路径不变，新增 /api/setup/hardware） */

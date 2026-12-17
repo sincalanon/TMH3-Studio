@@ -1,17 +1,18 @@
 /**
- * 设置中心（Phase 2 先迁移：常用 / AI 识别 / MCP 状态 / 版本）。
- * 模型路径向导、方案库编辑、一键更新在 Phase 4 迁移，过渡期可在旧版界面操作。
+ * 设置中心：常用 / 方案库 / AI 识别 / MCP（状态、随应用启动、开机自启、日志查看）/ 版本。
+ * 首次配置向导在 /setup；一键更新（Tauri updater）等签名密钥就绪后接入。
  */
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { llmApi, mcpApi, settingsApi } from "@/api/endpoints";
 import type { SettingsReq } from "@/api/types";
 import { Card } from "@/components/ui/Card";
 import { ErrorBox } from "@/components/ui/ErrorBox";
 import { qk, useMcpStatus, useStatus, useVersions } from "@/hooks/queries";
+import { WorkflowLibrary } from "./WorkflowLibrary";
 
-const TABS = ["常用", "AI 识别", "MCP 配置", "版本"] as const;
+const TABS = ["常用", "方案库", "AI 识别", "MCP 配置", "版本"] as const;
 type Tab = (typeof TABS)[number];
 
 type VramPolicy = NonNullable<SettingsReq["vram_policy"]>;
@@ -123,26 +124,162 @@ function AiTab() {
   );
 }
 
+const MCP_STATE: Record<string, { text: string; cls: string }> = {
+  connected: { text: "连接中", cls: "ok" },
+  idle: { text: "空闲中", cls: "ok" },
+  disconnected: { text: "已断开", cls: "failed" },
+  stopped: { text: "未启动", cls: "failed" },
+};
+const LOG_LINES = [100, 200, 500, 1000];
+const ERR_RE = /error|exception|traceback|失败|错误/i;
+
 function McpTab() {
+  const qc = useQueryClient();
   const { data, refetch } = useMcpStatus();
+  const { data: status } = useStatus();
   const restart = useMutation({ mutationFn: mcpApi.restart, onSettled: () => refetch() });
   const stop = useMutation({ mutationFn: mcpApi.stop, onSettled: () => refetch() });
+  const autostart = useQuery({ queryKey: [...qk.mcp, "autostart"], queryFn: mcpApi.autostart });
+  const setAutostart = useMutation({
+    mutationFn: (on: boolean) => mcpApi.setAutostart(on),
+    onSettled: () => void autostart.refetch(),
+  });
+  const withApp = useMutation({
+    mutationFn: (on: boolean) => settingsApi.save({ mcp_with_app: on }),
+    onSettled: () => void qc.invalidateQueries({ queryKey: qk.status }),
+  });
+  const openLog = useMutation({ mutationFn: mcpApi.openLog });
+
+  const [lines, setLines] = useState(200);
+  const [follow, setFollow] = useState(true);
+  const [onlyErr, setOnlyErr] = useState(false);
+  const log = useQuery({
+    queryKey: [...qk.mcp, "log", lines],
+    queryFn: () => mcpApi.log(lines),
+    refetchInterval: follow ? 3000 : false,
+  });
+  const boxRef = useRef<HTMLPreElement>(null);
+  const text = log.data?.text ?? "";
+  const shown = onlyErr ? text.split("\n").filter((l) => ERR_RE.test(l)).join("\n") : text;
+  useEffect(() => {
+    if (follow && boxRef.current) boxRef.current.scrollTop = boxRef.current.scrollHeight;
+  }, [shown, follow]);
+
+  const st = MCP_STATE[data?.state ?? ""] ?? { text: data?.ok ? "运行中" : "未运行", cls: data?.ok ? "ok" : "failed" };
+  const withAppOn = status?.config.mcp_with_app ?? true;
+  const as = autostart.data;
+
   return (
-    <Card title="MCP 服务（Streamable HTTP）">
-      <div style={{ display: "grid", gap: 10 }}>
-        <div className="row">
-          <span className={`chip ${data?.ok ? "ok" : "failed"}`}>{data?.ok ? "运行中" : "未运行"}</span>
-          <code>{data?.url}</code>
-          <button className="btn sm" onClick={() => data && void navigator.clipboard.writeText(data.url)}>复制接入地址</button>
+    <div style={{ display: "grid", gap: 16 }}>
+      <Card title="MCP 服务（Streamable HTTP）">
+        <div style={{ display: "grid", gap: 10 }}>
+          <div className="row">
+            <span className={`chip ${st.cls}`}>{st.text}</span>
+            <code>{data?.url}</code>
+            <button className="btn sm" onClick={() => data && void navigator.clipboard.writeText(data.url)}>
+              复制接入地址
+            </button>
+          </div>
+          <div className="muted">
+            工具数 {data?.tools ?? 0} · 最近调用 {data?.last_activity || "-"}
+            {data?.pid && data.pid > 0 ? ` · PID ${data.pid}` : ""}
+          </div>
+          {data?.error && data.state !== "stopped" && <div className="muted" style={{ color: "var(--danger)" }}>{data.error}</div>}
+          <div className="row">
+            <button className="btn" disabled={restart.isPending} onClick={() => restart.mutate()}>
+              {restart.isPending ? "重启中…" : data?.state === "stopped" ? "启动" : "重启"}
+            </button>
+            <button className="btn danger" disabled={stop.isPending || data?.state === "stopped"} onClick={() => stop.mutate()}>
+              停止
+            </button>
+          </div>
+          <ErrorBox error={restart.error ?? stop.error} />
         </div>
-        <div className="muted">工具数 {data?.tools ?? 0} · 最近活动 {data?.last_activity || "-"}</div>
-        <div className="row">
-          <button className="btn" onClick={() => restart.mutate()}>重启</button>
-          <button className="btn danger" onClick={() => stop.mutate()}>停止</button>
+      </Card>
+
+      <Card title="启动方式">
+        <div style={{ display: "grid", gap: 12 }}>
+          <label className="row" style={{ alignItems: "flex-start", gap: 10 }}>
+            <input
+              type="checkbox"
+              checked={withAppOn}
+              disabled={withApp.isPending}
+              onChange={(e) => withApp.mutate(e.target.checked)}
+            />
+            <span>
+              <b>随 TMH3 Studio 一起启动</b>（推荐）
+              <div className="muted" style={{ fontSize: 12 }}>
+                打开应用时顺带拉起桥接，关应用时一起退出；已经在运行（比如开机自启拉起的）就不重复启动。
+                {data && data.with_app === false && withAppOn ? " 当前被环境变量 TMH3_MCP_AUTOSPAWN=0 关闭。" : ""}
+              </div>
+            </span>
+          </label>
+          <label className="row" style={{ alignItems: "flex-start", gap: 10 }}>
+            <input
+              type="checkbox"
+              checked={!!as?.enabled}
+              disabled={!as?.supported || setAutostart.isPending}
+              onChange={(e) => setAutostart.mutate(e.target.checked)}
+            />
+            <span>
+              <b>Windows 开机自启</b>
+              <div className="muted" style={{ fontSize: 12 }}>
+                {as?.supported === false
+                  ? "只支持 Windows。"
+                  : "登录 Windows 后在后台拉起桥接，不用打开应用，外部 AI 客户端随时能连；写在当前用户的启动项里，随时可关。"}
+              </div>
+            </span>
+          </label>
+          <ErrorBox error={withApp.error ?? setAutostart.error} />
         </div>
-        {data?.log_tail && <pre className="log-box">{data.log_tail}</pre>}
-      </div>
-    </Card>
+      </Card>
+
+      <Card
+        title="桥接日志"
+        extra={
+          <span className="muted" style={{ fontSize: 12 }}>
+            {log.data?.exists ? `${(log.data.size / 1024).toFixed(1)} KB · 更新于 ${log.data.modified}` : "还没有日志"}
+          </span>
+        }
+      >
+        <div className="row" style={{ marginBottom: 10, flexWrap: "wrap", gap: 10 }}>
+          <select value={lines} onChange={(e) => setLines(Number(e.target.value))} style={{ width: "auto" }}>
+            {LOG_LINES.map((n) => (
+              <option key={n} value={n}>
+                最近 {n} 行
+              </option>
+            ))}
+          </select>
+          <label className="row" style={{ gap: 6 }}>
+            <input type="checkbox" checked={follow} onChange={(e) => setFollow(e.target.checked)} />
+            自动刷新并滚到底
+          </label>
+          <label className="row" style={{ gap: 6 }}>
+            <input type="checkbox" checked={onlyErr} onChange={(e) => setOnlyErr(e.target.checked)} />
+            只看错误{log.data?.errors ? `（${log.data.errors}）` : ""}
+          </label>
+          <button className="btn sm" onClick={() => void log.refetch()}>刷新</button>
+          <button className="btn sm" disabled={!text} onClick={() => void navigator.clipboard.writeText(shown)}>复制</button>
+          <button className="btn sm" title={log.data?.path} onClick={() => openLog.mutate()}>打开所在文件夹</button>
+        </div>
+        <pre ref={boxRef} className="log-box" style={{ height: 320 }}>
+          {shown
+            ? shown.split("\n").map((l, i) => (
+                <div key={i} className={ERR_RE.test(l) ? "log-err" : undefined}>
+                  {l || "\u00a0"}
+                </div>
+              ))
+            : onlyErr && text
+              ? "这段日志里没有错误。"
+              : "还没有日志。桥接启动后会写到这里。"}
+        </pre>
+        {openLog.data && !openLog.data.ok && (
+          <div className="muted" style={{ fontSize: 12, marginTop: 6 }}>
+            这台电脑不能直接打开文件夹，日志在：<code>{openLog.data.path}</code>
+          </div>
+        )}
+      </Card>
+    </div>
   );
 }
 
@@ -171,6 +308,7 @@ export function SettingsPage() {
       </div>
       {tab === "常用" && <GeneralTab />}
       {tab === "AI 识别" && <AiTab />}
+      {tab === "方案库" && <WorkflowLibrary />}
       {tab === "MCP 配置" && <McpTab />}
       {tab === "版本" && <VersionTab />}
     </>

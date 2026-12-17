@@ -60,7 +60,14 @@ export interface McpStatus {
   error?: string;
   log_file: string;
   log_tail: string;
+  /** 「随 TMH3 Studio 一起启动」实际是否生效（环境变量可强制关） */
+  with_app?: boolean;
 }
+
+/** GET /api/mcp/log */
+export type McpLog = S["McpLogResponse"];
+/** GET /api/mcp/autostart */
+export type McpAutostart = S["McpAutostartResponse"];
 
 /** GET /api/engine/version */
 export type EngineCapabilities = S["EngineCapabilities"];

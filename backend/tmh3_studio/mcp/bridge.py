@@ -172,6 +172,10 @@ def _json(obj, is_error=False):
     return _text(json.dumps(obj, ensure_ascii=False, indent=2), is_error=is_error)
 
 
+# 访问本机后端不走系统代理：开着 Clash 等全局代理时，urllib 会把 127.0.0.1 也转给代理，返回 403/502
+_LOCAL_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+
+
 def api_request(path, method="GET", payload=None, timeout=90, raw=False):
     """调用 Tela FastAPI。payload=None 表示无 body。"""
     data = None
@@ -181,7 +185,7 @@ def api_request(path, method="GET", payload=None, timeout=90, raw=False):
         data = json.dumps(payload, ensure_ascii=False).encode("utf-8")
         headers["Content-Type"] = "application/json"
     req = urllib.request.Request(BASE_URL + path, data=data, method=method, headers=headers)
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
+    with _LOCAL_OPENER.open(req, timeout=timeout) as resp:
         body = resp.read()
     if raw:
         return body
@@ -296,7 +300,7 @@ def t_upload_file(args):
         headers={"Content-Type": "multipart/form-data; boundary=%s" % boundary,
                  "Accept": "application/json", "X-Tela-Source": "mcp"},
     )
-    with urllib.request.urlopen(req, timeout=120) as resp:
+    with _LOCAL_OPENER.open(req, timeout=120) as resp:
         result = json.loads(resp.read().decode("utf-8", "ignore"))
     result["local_path"] = path
     if result.get("url") and str(result["url"]).startswith("/"):
@@ -800,7 +804,7 @@ TOOLS = [
         "inputSchema": {
             "type": "object",
             "properties": {
-                "name": {"type": "string", "description": "工作流名，如 pika_2step"},
+                "name": {"type": "string", "description": "工作流名（即 MCP 调用名），新建时只能用英文字母、数字、下划线、短横线，如 pika_2step"},
                 "config": {"type": "object", "description": "预设配置对象"},
             },
             "required": ["name", "config"],

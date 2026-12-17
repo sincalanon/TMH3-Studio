@@ -17,6 +17,21 @@
 
 > 新改动追加在这里（按 Added / Changed / Fixed / Removed 分类，每条一行）。
 
+## [2.0.0-alpha.3] - 2026-12-17
+
+### Added
+- 设置 → 方案库：按「生图 / 文生·首帧图 / 多参组合 / 首尾帧」四类分组，新建、编辑、复制 MCP 调用代码、删除；编辑停手 0.8 秒自动保存，表单不认识的字段（如 `defaults.aspect`、`engine.vram_budget`）原样保留
+- 设置 → MCP：「随 TMH3 Studio 一起启动」（默认开，新配置项 `mcp_with_app`；17861 已在监听就不重复拉起；跟着后端进程一起退出）、Windows 开机自启开关、桥接日志查看器（新接口 `GET /api/mcp/log?lines=`：最近 100~1000 行、自动刷新、只看错误、复制、打开所在文件夹）
+- `GET /api/mcp/autostart` 新增 `supported`；`/api/mcp/status` 新增 `with_app`
+
+### Changed
+- `POST /api/workflows/save`：新建方案的名字（即 MCP 调用名）只许英文 / 数字 / 下划线 / 短横线，`kind` 只许 image / video / swap；已存在的旧名字照旧可覆盖保存
+- 后端不在 17860 时（自动找的空闲端口或 `TMH3_STUDIO_PORT`），拉起 / 重启 MCP 桥接会带上 `--backend` 指向实际端口
+
+### Fixed
+- 开机自启脚本 `mcp-autostart.ps1` 拼错桥接路径（2.0 目录结构下会找 `backend\tmh3_studio\backend\...`），开机自启一直不生效
+- 开着系统全局代理（Clash 等）时，MCP 状态误报「已断开」、桥接调后端失败：本机 127.0.0.1 请求改为不读系统代理
+
 ## [2.0.0-alpha.2] - 2026-12-17
 
 ### Added

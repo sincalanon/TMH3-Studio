@@ -94,6 +94,7 @@ def pytest_configure(config):
     )
     os.environ["TMH3_STUDIO_ROOT"] = str(tmp)
     os.environ["TMH3_FRONTEND_DIST"] = str(tmp / "no-frontend")
+    os.environ.setdefault("TMH3_MCP_AUTOSPAWN", "0")  # 测试里不真去拉 MCP 桥接
 
 
 @pytest.fixture(scope="session")

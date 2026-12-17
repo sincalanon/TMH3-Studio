@@ -55,6 +55,7 @@ def load_config() -> dict[str, Any]:
         "llm_api_key": "",
         "llm_model": "deepseek-chat",
         "llm_auto_analyze": True,
+        "mcp_with_app": True,  # 后端启动时顺带拉起 MCP 桥接（17861 已有人监听则跳过）
     }
     if CONFIG_FILE.is_file():
         try:

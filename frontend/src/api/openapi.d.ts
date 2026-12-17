@@ -887,6 +887,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/mcp/log": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Api Mcp Log
+         * @description 日志查看器：桥接日志末尾 N 行（1~1000）。
+         */
+        get: operations["api_mcp_log_api_mcp_log_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/mcp/open-log": {
         parameters: {
             query?: never;
@@ -1659,6 +1679,38 @@ export interface components {
              */
             mode: "" | "fold" | "branch" | "ref";
         };
+        /** McpAutostartResponse */
+        McpAutostartResponse: {
+            /** Enabled */
+            enabled: boolean;
+            /** Command */
+            command: string;
+            /** Script */
+            script: string;
+            /** Supported */
+            supported: boolean;
+        } & {
+            [key: string]: unknown;
+        };
+        /** McpLogResponse */
+        McpLogResponse: {
+            /** Path */
+            path: string;
+            /** Exists */
+            exists: boolean;
+            /** Lines */
+            lines: number;
+            /** Text */
+            text: string;
+            /** Size */
+            size: number;
+            /** Modified */
+            modified: string;
+            /** Errors */
+            errors: number;
+        } & {
+            [key: string]: unknown;
+        };
         /** MemPerf */
         MemPerf: {
             /** Used Gb */
@@ -1860,6 +1912,8 @@ export interface components {
             llm_model?: string | null;
             /** Llm Auto Analyze */
             llm_auto_analyze?: boolean | null;
+            /** Mcp With App */
+            mcp_with_app?: boolean | null;
         };
         /** StatusResponse */
         StatusResponse: {
@@ -1905,6 +1959,11 @@ export interface components {
             llm_model: string;
             /** Llm Auto Analyze */
             llm_auto_analyze: boolean;
+            /**
+             * Mcp With App
+             * @default true
+             */
+            mcp_with_app: boolean;
         } & {
             [key: string]: unknown;
         };
@@ -3863,6 +3922,37 @@ export interface operations {
             };
         };
     };
+    api_mcp_log_api_mcp_log_get: {
+        parameters: {
+            query?: {
+                lines?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["McpLogResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     api_mcp_open_log_api_mcp_open_log_post: {
         parameters: {
             query?: never;
@@ -3944,9 +4034,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["McpAutostartResponse"];
                 };
             };
         };

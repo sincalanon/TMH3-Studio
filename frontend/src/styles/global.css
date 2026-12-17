@@ -193,3 +193,13 @@ select.sm { width: auto; padding: 4px 8px; font-size: 12.5px; }
 .edit-trays .col-label { font-size: 12.5px; margin-bottom: 2px; }
 .edit-trays .col-hint { font-size: 11.5px; margin-bottom: 8px; }
 .ref-tile .tag.main { background: var(--primary); color: var(--on-primary); }
+.log-box .log-err { color: var(--danger); }
+
+/* 设置 → 方案库 */
+.pill { border: 1px solid var(--border); background: transparent; color: var(--text); border-radius: 999px; padding: 5px 12px; cursor: pointer; font-size: 12.5px; }
+.pill.active { border-color: var(--primary); background: var(--primary-soft); color: var(--primary); }
+.pill-count { display: inline-block; min-width: 18px; margin-left: 4px; padding: 0 5px; border-radius: 999px; background: var(--bg-input); font-size: 11px; text-align: center; }
+.wf-item { border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px 12px; background: var(--bg-elev); }
+.wf-item.editing { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary-soft); }
+.wf-editor { border: 1px dashed var(--primary); border-radius: var(--radius-sm); padding: 12px; margin-bottom: 12px; background: var(--bg-card); }
+.wf-item .wf-editor { margin-bottom: 0; }

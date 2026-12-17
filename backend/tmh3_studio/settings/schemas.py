@@ -20,6 +20,7 @@ class SettingsReq(BaseModel):
     llm_api_key: str | None = None
     llm_model: str | None = None
     llm_auto_analyze: bool | None = None
+    mcp_with_app: bool | None = None  # MCP 桥接随 TMH3 Studio 一起启动
 
 
 class UiStateReq(BaseModel):

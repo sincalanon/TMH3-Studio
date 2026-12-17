@@ -3,8 +3,11 @@
 from __future__ import annotations
 
 import datetime
+import os
 import re
+import socket
 import subprocess
+import sys
 from typing import Any
 
 from pathlib import Path
@@ -16,6 +19,8 @@ MCP_BRIDGE_SCRIPT = _MCP_DIR / "bridge.py"
 MCP_BRIDGE_LOG = _MCP_DIR / "bridge.log"
 MCP_AUTOSTART_SCRIPT = _MCP_DIR / "mcp-autostart.ps1"
 MCP_RUN_NAME = "TelaMcpBridge"          # HKCU Run 项名（开机自启）
+MCP_PORT = 17861
+MCP_LOG_MAX_LINES = 1000                # 日志查看一次最多读多少行
 
 
 def mcp_log_tail(max_lines: int = 40, max_chars: int = 4000) -> str:
@@ -29,6 +34,95 @@ def mcp_log_tail(max_lines: int = 40, max_chars: int = 4000) -> str:
         return tail[-max_chars:]
     except Exception:
         return ""
+
+
+def mcp_log_read(lines: int = 200) -> dict[str, Any]:
+    """日志查看器用：读末尾 N 行（1~1000），附带文件大小与修改时间。"""
+    lines = max(1, min(int(lines or 200), MCP_LOG_MAX_LINES))
+    info: dict[str, Any] = {"path": str(MCP_BRIDGE_LOG), "exists": MCP_BRIDGE_LOG.exists(), "lines": lines,
+                            "text": "", "size": 0, "modified": "", "errors": 0}
+    if not info["exists"]:
+        return info
+    try:
+        st = MCP_BRIDGE_LOG.stat()
+        info["size"] = st.st_size
+        info["modified"] = datetime.datetime.fromtimestamp(st.st_mtime).strftime("%Y-%m-%d %H:%M:%S")
+        # 大文件只读末尾 512 KB，避免一次读入几十 MB
+        with MCP_BRIDGE_LOG.open("rb") as f:
+            if st.st_size > 512 * 1024:
+                f.seek(st.st_size - 512 * 1024)
+            raw = f.read().decode("utf-8", errors="replace")
+        tail = raw.splitlines()[-lines:]
+        info["text"] = "\n".join(tail)
+        info["errors"] = sum(1 for ln in tail if re.search(r"error|exception|traceback|失败|错误", ln, re.I))
+    except Exception as exc:
+        info["text"] = f"读取日志失败：{exc}"
+    return info
+
+
+def local_http():
+    """访问本机桥接用的 requests 会话：不读系统代理（trust_env=False），
+    否则开着全局代理时 127.0.0.1 也会被转给代理，状态误报「已断开」。"""
+    import requests
+
+    sess = requests.Session()
+    sess.trust_env = False
+    return sess
+
+
+def mcp_port_listening(timeout: float = 0.5) -> bool:
+    try:
+        with socket.create_connection(("127.0.0.1", MCP_PORT), timeout=timeout):
+            return True
+    except OSError:
+        return False
+
+
+def mcp_python_exe() -> Path:
+    """优先 pythonw.exe（Windows 下不弹黑框），没有就用当前解释器。"""
+    exe = Path(sys.executable).with_name("pythonw.exe")
+    return exe if exe.is_file() else Path(sys.executable)
+
+
+def mcp_bridge_args() -> list[str]:
+    """桥接命令行。后端不在默认 17860 时（自动找的空闲端口 / TMH3_STUDIO_PORT）带上 --backend。"""
+    args = [str(mcp_python_exe()), str(MCP_BRIDGE_SCRIPT), "--port", str(MCP_PORT)]
+    port = os.environ.get("TMH3_STUDIO_ACTIVE_PORT", "").strip()
+    if port.isdigit() and port != "17860":
+        args += ["--backend", f"http://127.0.0.1:{port}"]
+    return args
+
+
+def mcp_spawn_bridge(cwd: Path) -> subprocess.Popen:
+    """拉起桥接进程（不等待就绪）。日志由 bridge.py 自己写到 bridge.log。"""
+    return subprocess.Popen(
+        mcp_bridge_args(),
+        cwd=str(cwd),
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+    )
+
+
+def mcp_with_app_enabled(cfg: dict[str, Any]) -> bool:
+    """「随 TMH3 Studio 一起启动」开关；环境变量 TMH3_MCP_AUTOSPAWN=0 强制关闭（测试 / 调试用）。"""
+    if os.environ.get("TMH3_MCP_AUTOSPAWN", "").strip() == "0":
+        return False
+    return bool(cfg.get("mcp_with_app", True))
+
+
+def mcp_autospawn(cfg: dict[str, Any], cwd: Path) -> str:
+    """后端启动时调用：开关打开且 17861 没人监听才拉起，避免和 bat / 开机自启重复。返回结果说明。"""
+    if not mcp_with_app_enabled(cfg):
+        return "disabled"
+    if not MCP_BRIDGE_SCRIPT.is_file():
+        return "missing"
+    if mcp_port_listening():
+        return "already_running"
+    try:
+        mcp_spawn_bridge(cwd)
+        return "spawned"
+    except Exception as exc:
+        return f"error: {exc}"
 
 
 def mcp_bridge_pid() -> int | None:
@@ -104,7 +198,7 @@ def mcp_autostart_read() -> dict[str, Any]:
         pass
     except Exception:
         pass
-    return {"enabled": enabled, "command": command, "script": str(MCP_AUTOSTART_SCRIPT)}
+    return {"enabled": enabled, "command": command, "script": str(MCP_AUTOSTART_SCRIPT), "supported": os.name == "nt"}
 
 
 # ---- 旧名兼容（Phase 1b：跨模块函数改为公开命名，旧的 _ 前缀名保留为别名）----

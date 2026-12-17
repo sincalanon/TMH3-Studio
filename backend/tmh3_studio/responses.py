@@ -64,6 +64,7 @@ class StudioConfig(_Open):
     llm_api_key: str
     llm_model: str
     llm_auto_analyze: bool
+    mcp_with_app: bool = True  # MCP 桥接随 TMH3 Studio 一起启动
 
 
 class DriverInfo(_Open):
@@ -314,3 +315,21 @@ class HardwareReport(_Open):
     video_max_res: int
     video_max_seconds: int
     warnings: list[str]
+
+
+# ---------- MCP ----------
+class McpLogResponse(_Open):
+    path: str
+    exists: bool
+    lines: int
+    text: str
+    size: int
+    modified: str
+    errors: int  # 这段日志里像错误的行数
+
+
+class McpAutostartResponse(_Open):
+    enabled: bool
+    command: str
+    script: str
+    supported: bool  # 只有 Windows 支持开机自启

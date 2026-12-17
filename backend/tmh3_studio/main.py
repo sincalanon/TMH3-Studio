@@ -56,7 +56,22 @@ async def _lifespan(_app: FastAPI) -> AsyncIterator[None]:
     library_router.prewarm_gallery_thumbs()
     # tela 版本探测（会起一次 `tela --version` 子进程）放到后台预热，首个 /api/status 不用再等
     threading.Thread(target=_warm_tela_version, name="tela-version-probe", daemon=True).start()
+    # MCP 桥接随应用启动（设置 → MCP 可关；17861 已在监听就跳过，不和 bat / 开机自启抢）
+    threading.Thread(target=_autospawn_mcp, name="mcp-autospawn", daemon=True).start()
     yield
+
+
+def _autospawn_mcp() -> None:
+    try:
+        from tmh3_studio.core.config import load_config
+        from tmh3_studio.core.paths import ROOT_DIR
+        from tmh3_studio.mcp.service import mcp_autospawn
+
+        result = mcp_autospawn(load_config(), ROOT_DIR)
+        if result not in ("disabled", "already_running"):
+            print(f"[MCP] 随应用启动：{result}")
+    except Exception as exc:
+        print(f"[MCP] 随应用启动失败：{exc}")
 
 
 def _warm_tela_version() -> None:
@@ -199,6 +214,8 @@ def main() -> None:
     fixed = os.environ.get("TMH3_STUDIO_PORT", "").strip()
     port = int(fixed) if fixed.isdigit() else _find_free_port(DEFAULT_PORT)
     url = f"http://127.0.0.1:{port}"
+    # 后端实际端口：MCP 桥接随应用启动 / 重启时用它拼 --backend（自动找到的端口不一定是 17860）
+    os.environ["TMH3_STUDIO_ACTIVE_PORT"] = str(port)
     print("\n========================================================")
     print(f"  TMH3 创作中台已启动：{url}")
     print("  (请保持此后台黑框开启，关闭界面窗口即可退出使用)")

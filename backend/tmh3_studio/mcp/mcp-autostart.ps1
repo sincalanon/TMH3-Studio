@@ -2,8 +2,9 @@
 # 参数 $PyExe：pythonw.exe 绝对路径，由中台后端写入 Run 项时传入。
 param([string]$PyExe = '')
 $ErrorActionPreference = 'SilentlyContinue'
-$Root = Split-Path -Parent $PSScriptRoot
-$Script = Join-Path $Root 'backend\tmh3_studio\mcp\bridge.py'
+# 脚本与 bridge.py 同在 backend\tmh3_studio\mcp\ 下（2.0 目录结构）
+$Script = Join-Path $PSScriptRoot 'bridge.py'
+$Root = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSScriptRoot))
 if (-not (Test-Path $Script)) { exit 0 }
 
 $listening = $false
@@ -14,4 +15,4 @@ if (-not $listening) {
 if ($listening) { exit 0 }
 
 if (-not $PyExe -or -not (Test-Path $PyExe)) { $PyExe = 'pythonw.exe' }
-Start-Process -FilePath $PyExe -ArgumentList "`"$Script`" --port 17861" -WindowStyle Hidden
+Start-Process -FilePath $PyExe -ArgumentList "`"$Script`" --port 17861" -WorkingDirectory $Root -WindowStyle Hidden
