@@ -1,0 +1,107 @@
+# Windows 免安装包：Tauri 2 壳 + 嵌入式 Python + tela（推荐版本，含 CUDA 12 运行库）+ 前端 dist。
+# - 手动运行（Actions → package-windows → Run workflow）：产物在本次运行的 Artifacts 里
+# - 推送 v* 标签：额外创建 GitHub Release 并上传 zip（Release notes 取 CHANGELOG 对应段落，没有就用 Unreleased）
+name: package-windows
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 后端测试（假 tela，Linux）
+        working-directory: backend
+        run: |
+          pip install -r requirements.txt pytest httpx mcp ruff
+          python -m ruff check tmh3_studio tests --select F,E9
+          python -m pytest -q
+
+  build:
+    needs: test
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: 前端构建
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: desktop-tauri/src-tauri
+
+      - name: Tauri 壳（cargo build --release）
+        working-directory: desktop-tauri/src-tauri
+        run: cargo build --release
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 组装免安装包
+        run: python tools/package_portable.py --tauri-exe desktop-tauri/src-tauri/target/release/tmh3-studio.exe
+
+      - name: 冒烟测试（嵌入式 Python 能起后端、认出 tela 版本）
+        shell: pwsh
+        run: |
+          $dir = Get-ChildItem dist -Directory | Select-Object -First 1
+          $env:TMH3_STUDIO_ROOT = $dir.FullName
+          $env:TMH3_STUDIO_PORT = "17860"
+          $env:TMH3_FRONTEND_DIST = Join-Path $dir.FullName "frontend\dist"
+          $env:TELA_NO_BROWSER = "1"
+          $p = Start-Process -FilePath (Join-Path $dir.FullName "python_embeded\python.exe") -ArgumentList "-X","utf8","-m","tmh3_studio" -WorkingDirectory $dir.FullName -PassThru -NoNewWindow
+          $ok = $false
+          for ($i = 0; $i -lt 60; $i++) {
+            Start-Sleep -Seconds 1
+            try { $h = Invoke-RestMethod http://127.0.0.1:17860/api/health; if ($h.ok) { $ok = $true; break } } catch {}
+          }
+          if (-not $ok) { Stop-Process -Id $p.Id -Force; throw "后端没有在 60 秒内就绪" }
+          $v = Invoke-RestMethod http://127.0.0.1:17860/api/engine/version
+          Write-Host "tela version: $($v.version)  recommended: $($v.recommended)"
+          $idx = Invoke-WebRequest http://127.0.0.1:17860/ -UseBasicParsing
+          if ($idx.StatusCode -ne 200) { throw "首页没有返回 200" }
+          Stop-Process -Id $p.Id -Force
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TMH3-Studio-win-x64
+          path: dist/*.zip
+          compression-level: 0
+
+      - name: 发布 Release（仅 v* 标签）
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="${GITHUB_REF_NAME}"
+          ver="${tag#v}"
+          awk -v v="$ver" '
+            $0 ~ "^## \\[" v "\\]" {on=1; next}
+            on && /^## \[/ {exit}
+            on {print}' CHANGELOG.md > notes.md
+          if [ ! -s notes.md ]; then
+            awk '/^## \[Unreleased\]/{on=1; next} on && /^## \[/{exit} on{print}' CHANGELOG.md > notes.md
+          fi
+          gh release create "$tag" dist/*.zip --title "TMH3 Studio $ver" --notes-file notes.md $([[ "$ver" == *-* ]] && echo --prerelease)

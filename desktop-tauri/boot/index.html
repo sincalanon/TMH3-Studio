@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>TMH3 Studio</title>
+<style>
+  :root { --primary: #f5a623; --soft: rgba(245,166,35,.16); --bg: #0f1220; --card: #161a2b; --muted: #8b90a5; --text: #e6e9f5; --danger: #f87171; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; overflow: hidden; }
+  body {
+    font-family: -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif; color: var(--text);
+    background: radial-gradient(circle at 50% 42%, var(--soft), var(--card) 55%, var(--bg));
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; text-align: center; user-select: none;
+  }
+  img { width: 88px; height: 88px; filter: drop-shadow(0 0 24px var(--soft)); }
+  .ring { width: 44px; height: 44px; border-radius: 50%; border: 3px solid #2a3049; border-top-color: var(--primary); animation: spin .9s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .title { font-size: 20px; font-weight: 800; letter-spacing: 1px; }
+  .title b { color: var(--primary); }
+  #sub { font-size: 13px; color: var(--muted); min-height: 18px; max-width: 640px; white-space: pre-wrap; }
+  body.fail .ring { display: none; }
+  body.fail #sub { color: var(--danger); user-select: text; }
+</style>
+</head>
+<body>
+  <img src="icon.png" alt="" />
+  <div class="title"><b>TMH3</b> Studio</div>
+  <div class="ring"></div>
+  <div id="sub">正在启动创作中台…</div>
+  <script>
+    window.__bootStatus = (m) => { document.getElementById("sub").textContent = m; };
+    window.__bootFail = (m) => {
+      document.body.classList.add("fail");
+      document.getElementById("sub").textContent = "❌ " + m + "\n\n可以把上面的日志文件发给开发者，或关闭后重新打开。";
+    };
+  </script>
+</body>
+</html>

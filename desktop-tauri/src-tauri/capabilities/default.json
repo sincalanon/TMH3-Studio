@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "主窗口只加载本地 boot 页和 http://127.0.0.1:17860，不向网页开放任何 Tauri 命令",
+  "windows": ["main"],
+  "permissions": ["core:default"]
+}
