@@ -45,5 +45,6 @@
 
 ## Phase 5：桌面打包
 - ✅ Electron 壳适配新目录（过渡）
-- ⬜ Tauri 2 壳：后端 sidecar 守护、健康检查、单实例、托盘、updater
-- ⬜ 免安装 zip 打包脚本（tela + CUDA + 嵌入式 Python + 前端 dist）
+- ✅ Tauri 2 壳（`desktop-tauri/`）：后端守护（意外退出自动重启）、`/api/health` 健康检查 + 启动页、单实例、托盘；CI 在 Windows 上编译通过（2026-12-17）
+- ⬜ Tauri updater：需要先生成签名密钥（公钥进配置、私钥进 GitHub Secrets）
+- ✅ 免安装 zip 打包：`tools/package_portable.py`（嵌入式 Python 3.12 + 依赖、tela 推荐版本 cu128 含 CUDA 12 DLL 并校验 SHA256、后端、前端 dist、Tauri exe）；CI `package-windows`：Linux 测试 → Windows 编壳 / 打包 / 冒烟测试 → 产物 617 MB；推 `v*` 标签自动发 Release（2026-12-17）

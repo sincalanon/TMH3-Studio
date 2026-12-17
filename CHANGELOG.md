@@ -18,6 +18,7 @@
 > 新改动追加在这里（按 Added / Changed / Fixed / Removed 分类，每条一行）。
 
 ### Added
+- Tauri 2 桌面壳（`desktop-tauri/`）：拉起并守护嵌入式 Python 后端、健康检查启动页、单实例、托盘；Windows 免安装打包脚本 `tools/package_portable.py` 与 CI `package-windows`（测试 → 编壳 → 打包 → 冒烟测试 → 产物 / Release）
 - 首次配置向导（`/setup`）：硬件检测 → 模型目录（全新下载 / 关联 ComfyUI）→ 下载与环境补齐 → 完成；新接口 `GET /api/setup/hardware`（显卡支持、显存档位、实际显存上限、推荐模型、视频建议上限、警告），`POST /api/settings` 新增 `onboarding_done`；视频页超出档位建议时提示（`tests/test_setup_wizard.py`，假 4/6/8/12/16/24 GB 卡）
 - 设置页「内存上限」（`--ram-budget`，tela ≥ 0.5.18）与「溢出目录」（`--spill-dir`）：16 GB 内存的电脑也能把放不下的权重从 NVMe 流式读取；默认不传
 - 设置页「文本编码器 → 极省内存」：Qwen3-VL 2B + Plato Key（`--text-encoder` + `--plato-key`，tela ≥ 0.5.19）；模型管家新增「Qwen3-VL 2B 文本编码器」「Plato Key 2B」；缺版本或缺文件时直接报错
@@ -57,6 +58,7 @@
 - （此前）推荐 tela 版本设为 **0.5.18**（`engine/version.py` 的 `RECOMMENDED_TELA`）：修复 0.5.9 起 32GB 内存电脑每次出片多等 20–30 秒加载文本编码器（tela #190），以及 0.5.16/0.5.17 INT4 主模型 `:branch` LoRA 崩溃（#187）。`/api/engine/version` 新增 `recommended` / `upgrade_recommended` / `anyflow2` / `text_spill_regression` / `branch_lora_crash`；`/api/check-update` 的 tela 项新增 `recommended` / `below_recommended`；`/api/local-versions` 新增 `tela_recommended`
 
 ### Fixed
+- `.gitignore` 的 `lib/`、`assets/` 等规则误伤子目录，`frontend/src/lib/` 一直没传上 GitHub（克隆后前端无法构建）；现只匹配仓库根
 - 同一秒内创建的两个批次会拿到相同批次号，后一个把前一个的历史记录和磁盘 json 覆盖掉（例如本地生成紧接着 MCP 提交）；现在同秒内自动加 `-2`、`-3` 后缀
 - `--spark` 在 tela 0.5.x 上被误关（旧代码以为 0.5.0 移除了该参数，源码核实 0.4.37–0.5.8 都在）
 - CHANGELOG 的 `[Unreleased]` 段曾被误插进维护约定引用块，已复位
