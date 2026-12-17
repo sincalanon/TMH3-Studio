@@ -4,6 +4,7 @@
  * · 视频续写（tela ≥ 0.5.21 的 --extend：接着已有视频的结尾往下拍，低版本按钮灰掉）。
  * 画幅 8 种、分辨率 360p–1080p、时长 3–20 秒、音轨四种模式；服务端负责 H3 六段整理与字幕防烧录。
  */
+import { MentionTextarea, type MentionTextareaHandle, mentionItemsFromRefs } from "@/components/ui/MentionTextarea";
 import { useMutation } from "@tanstack/react-query";
 import { useRef } from "react";
 import { llmApi, taskApi } from "@/api/endpoints";
@@ -108,7 +109,7 @@ export function VideoPage() {
   const { data: task } = useTask();
   const { data: caps } = useEngineCaps();
   const { data: hw } = useHardware();
-  const promptRef = useRef<HTMLTextAreaElement>(null);
+  const promptRef = useRef<MentionTextareaHandle>(null);
   // 旧会话的草稿里没有 extend 这一格，取不到时按空串处理
   const prompt = d.prompts[d.submode] ?? "";
   const isExtend = d.submode === "extend";
@@ -155,11 +156,7 @@ export function VideoPage() {
   const upFactor = upscale === "x4" ? 4 : upscale === "x2" ? 2 : 1;
 
   function insertTag(tag: string) {
-    const el = promptRef.current;
-    const pos = el?.selectionStart ?? prompt.length;
-    const before = prompt.slice(0, pos);
-    const sep = before && !before.endsWith(" ") ? " " : "";
-    d.setPrompt(`${before}${sep}${tag} ${prompt.slice(pos)}`);
+    promptRef.current?.insert(tag);
   }
 
   const submit = useMutation({
@@ -420,8 +417,9 @@ export function VideoPage() {
             …&lt;/d&gt; 里；用 || 切分镜。有参考素材时服务端会自动整理成 H3
             六段结构。
           </div>
-          <textarea
-            ref={promptRef}
+          <MentionTextarea
+            handleRef={promptRef}
+            items={d.submode === "multiref" ? mentionItemsFromRefs(d.refs) : []}
             className="prompt-box"
             value={prompt}
             placeholder={
@@ -429,7 +427,7 @@ export function VideoPage() {
                 ? "说明每个素材的角色，例如：<Picture 1> performs the dance from <Video 1>, camera follows <Video 2> …"
                 : "例如：Medium shot, a girl in a white coat walks through snowy Tokyo streets at dusk, warm light …"
             }
-            onChange={(e) => d.setPrompt(e.target.value)}
+            onChange={(v) => d.setPrompt(v)}
           />
           <div className="row" style={{ marginTop: 10, flexWrap: "wrap" }}>
             {CHIPS.filter(

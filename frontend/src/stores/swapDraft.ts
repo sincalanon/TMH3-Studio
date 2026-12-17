@@ -1,5 +1,5 @@
 /**
- * 视频换人表单草稿（切页面不丢失，sessionStorage）。字段与 /api/generate/swap（SwapGenReq）一一对应。
+ * 视频换人表单草稿（切页面不丢失，sessionStorage；lib/uiStateSync 另同步到后端 /api/ui-state）。字段与 /api/generate/swap（SwapGenReq）一一对应。
  * 两种模式：ref2va = H3 Ref2VA 换人（原有链路）；viggle = Viggle Remake（原视频不用打码、不串发型和衣服）。
  */
 import { create } from "zustand";

@@ -12,7 +12,7 @@ from tmh3_studio.engine.version import RECOMMENDED_TELA, detect_tela_version
 
 # ==================== 版本检查更新 ====================
 # 两类版本：客户端（本项目，含 Electron 壳）与 Tela 主程序（上游引擎）
-CLIENT_VERSION = "2.0.0-alpha.1"                                # 当前客户端版本
+CLIENT_VERSION = "2.0.0-alpha.2"                                # 当前客户端版本
 UPDATE_REPO = "sincalanon/TMH3-Studio"                   # 客户端更新仓库
 LOCAL_VERSION = CLIENT_VERSION                          # 兼容旧调用
 UPDATE_API = f"https://api.github.com/repos/{UPDATE_REPO}/releases/latest"

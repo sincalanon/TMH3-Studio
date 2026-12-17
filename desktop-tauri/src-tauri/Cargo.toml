@@ -1,6 +1,6 @@
 [package]
 name = "tmh3-studio"
-version = "2.0.0-alpha.1"
+version = "2.0.0-alpha.2"
 description = "TMH3 Studio 桌面壳（Tauri 2）：守护本地 Python 后端，窗口加载 http://127.0.0.1:17860"
 authors = ["sincalanon"]
 license-file = "../../LICENSE"

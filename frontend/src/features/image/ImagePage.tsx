@@ -1,10 +1,13 @@
 /**
- * 图片生成（迁移自旧版 #panel-image）。
- * 提交 /api/generate/image；参数语义与旧版完全一致：
- * steps=0 自动、seed=-1 随机、ref_images 最多 9 张（<Picture 1..9>）。
+ * 图片页（迁移自旧版 #panel-image），两个子模式：
+ * - 🎨 生成：提交 /api/generate/image；steps=0 自动、seed=-1 随机、ref_images 最多 9 张（<Picture 1..9>）。
+ * - ✏️ 图像编辑：原图固定 <Picture 1>，参考图 <Picture 2..9>，同样走 /api/generate/image
+ *   （ref_images = [原图, ...参考图]）；本地引擎是重绘式编辑，不支持局部涂抹。
+ * 两个提示词框都支持输入 @ 唤起素材列表。
  */
 import { useMutation } from "@tanstack/react-query";
 import { useRef, useState } from "react";
+import { MentionTextarea, type MentionTextareaHandle, mentionItemsFromRefs } from "@/components/ui/MentionTextarea";
 import { mediaUrl } from "@/api/client";
 import { libraryApi, llmApi, taskApi } from "@/api/endpoints";
 import { LivePanel } from "@/components/LivePanel";
@@ -13,6 +16,7 @@ import { Card } from "@/components/ui/Card";
 import { ErrorBox } from "@/components/ui/ErrorBox";
 import { useStatus, useTask, useWorkflows } from "@/hooks/queries";
 import { type Aspect, type Megapixels, useImageDraft } from "@/stores/imageDraft";
+import { ImageEditPanel, buildEditRequest } from "./ImageEditPanel";
 
 const ASPECTS: { v: Aspect; w: number; h: number }[] = [
   { v: "9:16", w: 18, h: 32 },
@@ -38,13 +42,17 @@ export function ImagePage() {
   const { data: status } = useStatus();
   const { data: task } = useTask();
   const fileRef = useRef<HTMLInputElement>(null);
+  const promptRef = useRef<MentionTextareaHandle>(null);
   const [uploading, setUploading] = useState(false);
+  const isEdit = d.submode === "edit";
 
   const imageWorkflows = Object.entries(wf?.workflows ?? {}).filter(([, w]) => w.kind === "image");
 
   const submit = useMutation({
-    mutationFn: () =>
-      taskApi.generateImage({
+    mutationFn: async () =>
+      isEdit
+        ? taskApi.generateImage(await buildEditRequest(useImageDraft.getState()))
+        : taskApi.generateImage({
         prompt: d.prompt.trim(),
         aspect: d.aspect,
         megapixels: d.megapixels,
@@ -73,12 +81,25 @@ export function ImagePage() {
     }
   }
 
-  const insertTag = (i: number) => d.set({ prompt: `${d.prompt}${d.prompt.endsWith(" ") || !d.prompt ? "" : " "}<Picture ${i + 1}>` });
-  const canSubmit = d.prompt.trim().length > 0 && !submit.isPending && !task?.running;
+  const insertTag = (i: number) => promptRef.current?.insert(`<Picture ${i + 1}>`);
+  const ready = isEdit ? !!d.editMain && d.editPrompt.trim().length > 0 : d.prompt.trim().length > 0;
+  const canSubmit = ready && !submit.isPending && !task?.running;
 
   return (
     <div className="gen-layout">
       <div>
+        <div className="seg" style={{ marginBottom: 14 }}>
+          <button className={!isEdit ? "active" : ""} onClick={() => d.set({ submode: "gen" })}>
+            🎨 生成图片
+          </button>
+          <button className={isEdit ? "active" : ""} onClick={() => d.set({ submode: "edit" })}>
+            ✏️ 图像编辑
+          </button>
+        </div>
+        {isEdit ? (
+          <ImageEditPanel />
+        ) : (
+        <>
         <Card
           step={1}
           title="描述想生成的画面"
@@ -96,11 +117,13 @@ export function ImagePage() {
           <div className="hint" style={{ marginBottom: 10 }}>
             💡 写法诀窍：直接用自然句子写「景别 + 人物穿搭材质 + 场景光线」；若用来做换人底图，开头写“全身照，正面站立”效果最稳！
           </div>
-          <textarea
+          <MentionTextarea
+            handleRef={promptRef}
             className="prompt-box"
             value={d.prompt}
-            placeholder="例如：一位穿白色羊毛大衣的女生站在雪后的东京街头，黄昏暖光，85mm 人像镜头…"
-            onChange={(e) => d.set({ prompt: e.target.value })}
+            items={mentionItemsFromRefs(d.refs)}
+            placeholder="例如：一位穿白色羊毛大衣的女生站在雪后的东京街头，黄昏暖光，85mm 人像镜头…（有参考图时输入 @ 可插入素材标签）"
+            onChange={(v) => d.set({ prompt: v })}
           />
           <div className="row" style={{ marginTop: 10 }}>
             {TEMPLATES.map((t) => (
@@ -151,6 +174,8 @@ export function ImagePage() {
             )}
           </div>
         </Card>
+        </>
+        )}
 
         <Card>
           <div className="field" style={{ marginBottom: 12 }}>
@@ -165,7 +190,16 @@ export function ImagePage() {
             </select>
           </div>
           <details className="adv">
-            <summary>⚙️ 高级微调（步数 / 种子）</summary>
+            <summary>⚙️ 高级微调（{isEdit ? "清晰度 / " : ""}步数 / 种子）</summary>
+            {isEdit && (
+              <div className="seg" style={{ marginTop: 10 }}>
+                {MPS.map((m) => (
+                  <button key={m.v} className={d.megapixels === m.v ? "active" : ""} onClick={() => d.set({ megapixels: m.v })}>
+                    {m.label}
+                  </button>
+                ))}
+              </div>
+            )}
             <div className="grid-2" style={{ marginTop: 10 }}>
               <div className="field">
                 <label>采样步数（0 = 自动）</label>
@@ -179,7 +213,8 @@ export function ImagePage() {
           </details>
           <div style={{ marginTop: 14 }}>
             <button className="btn primary block" disabled={!canSubmit} onClick={() => submit.mutate()}>
-              🎨 {task?.running ? "已有任务在执行…" : submit.isPending ? "提交中…" : "生成超清大图"}
+              {isEdit ? "✏️ " : "🎨 "}
+              {task?.running ? "已有任务在执行…" : submit.isPending ? "提交中…" : isEdit ? "生成编辑图" : "生成超清大图"}
             </button>
           </div>
           <div style={{ marginTop: 10 }}>

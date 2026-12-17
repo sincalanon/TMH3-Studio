@@ -17,6 +17,22 @@
 
 > 新改动追加在这里（按 Added / Changed / Fixed / Removed 分类，每条一行）。
 
+## [2.0.0-alpha.2] - 2026-12-17
+
+### Added
+- 图片页「✏️ 图像编辑」子模式：原图固定 `<Picture 1>` + 最多 8 张参考图（`<Picture 2..9>`），快捷句，画幅默认跟随原图（就近取 9:16 / 3:4 / 1:1 / 16:9）；仍走 `/api/generate/image`（`ref_images = [原图, ...参考图]`），重绘式编辑、不支持局部涂抹
+- 「@ 素材提及」：图片生成、图像编辑、视频多参的提示词框输入 `@` 唤起素材列表（跟随光标、↑↓ 选择、Enter/Tab 插入、Esc 关闭、可按名字过滤），点缩略图也插到光标处（`components/ui/MentionTextarea.tsx`）
+- 表单草稿同步到后端 `/api/ui-state`（`lib/uiStateSync.ts`）：图片 / 视频 / 换人三页的草稿防抖 1 秒落盘，关掉应用或重启桌面壳后接着填；写在 `tmh3_v2_drafts` 键下，旧版页面的缓存键原样保留
+
+## [2.0.0-alpha.1] - 2026-12-17
+
+首个公开预发布（Windows 免安装包）。
+
+- 项目更名：Tela-MinimaxH3-Studio → **TMH3-Studio**；Python 包 `tela_studio` → `tmh3_studio`；环境变量改为 `TMH3_STUDIO_*`（仍兼容 `TELA_STUDIO_ROOT`）
+- 新品牌：应用图标（金橙光纤播放键）、README 横幅、界面主色改为品牌金橙
+- 后端拆分为模块化 FastAPI 包；前端用 TypeScript + React + Vite 重写（图片生成 / 队列 / 作品库 / 设置已迁移）
+- 所有 `/api/*` 路径与 MCP 工具名（`tela_*`）保持不变
+
 ### Added
 - Tauri 2 桌面壳（`desktop-tauri/`）：拉起并守护嵌入式 Python 后端、健康检查启动页、单实例、托盘；Windows 免安装打包脚本 `tools/package_portable.py` 与 CI `package-windows`（测试 → 编壳 → 打包 → 冒烟测试 → 产物 / Release）
 - 首次配置向导（`/setup`）：硬件检测 → 模型目录（全新下载 / 关联 ComfyUI）→ 下载与环境补齐 → 完成；新接口 `GET /api/setup/hardware`（显卡支持、显存档位、实际显存上限、推荐模型、视频建议上限、警告），`POST /api/settings` 新增 `onboarding_done`；视频页超出档位建议时提示（`tests/test_setup_wizard.py`，假 4/6/8/12/16/24 GB 卡）
@@ -67,13 +83,6 @@
 
 ### Removed
 - 模型目录移除 24G+ 的「官方 Ref2VA 剪枝满血主模型 INT8（魔搭直连）」与「Viggle Remake 换人模型 INT8」；已放在本地的 INT8 模型仍可识别、手动选择
-
-## [2.0.0-alpha.1] - 2026-12-07
-
-- 项目更名：Tela-MinimaxH3-Studio → **TMH3-Studio**；Python 包 `tela_studio` → `tmh3_studio`；环境变量改为 `TMH3_STUDIO_*`（仍兼容 `TELA_STUDIO_ROOT`）
-- 新品牌：应用图标（金橙光纤播放键）、README 横幅、界面主色改为品牌金橙
-- 后端拆分为模块化 FastAPI 包；前端用 TypeScript + React + Vite 重写（图片生成 / 队列 / 作品库 / 设置已迁移）
-- 所有 `/api/*` 路径与 MCP 工具名（`tela_*`）保持不变
 
 ## [1.2.0] - 2026-12-07
 

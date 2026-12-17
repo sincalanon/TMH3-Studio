@@ -1,5 +1,5 @@
 /**
- * 视频生成表单草稿（切页面不丢失，sessionStorage）。
+ * 视频生成表单草稿（切页面不丢失，sessionStorage；lib/uiStateSync 另同步到后端 /api/ui-state）。
  * 三个子模式各自保留提示词，互不串改（与旧版 STATE.videoSubPrompts 行为一致）。
  */
 import { create } from "zustand";
