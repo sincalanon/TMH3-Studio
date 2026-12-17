@@ -14,12 +14,12 @@ _SWAP_WRAP_HEAD = "replace the "
 _SWAP_WRAP_MID = " in <video 1> with a single character ("
 
 
-def _is_complete_prompt(text: str) -> bool:
+def is_complete_prompt(text: str) -> bool:
     """A text that already addresses references by tag or uses the H3 section format is a full prompt."""
     return bool(_COMPLETE_PROMPT_RE.search(text or ""))
 
 
-def _build_swap_prompt(
+def build_swap_prompt(
     *,
     role_desc: str,
     target_desc: str = "",
@@ -114,7 +114,7 @@ def _build_swap_prompt(
     )
 
 
-def _unwrap_nested_swap_prompt(prompt: str) -> str:
+def unwrap_nested_swap_prompt(prompt: str) -> str:
     """Defense-in-depth for stale pages: the concise template wraps the role description as
     'Replace the <person> in <Video 1> with a single character (<desc>) from <Picture 1>, ...'.
     When <desc> is itself a complete pasted prompt, return the inner prompt instead of the double-wrapped text."""
@@ -139,10 +139,10 @@ def _unwrap_nested_swap_prompt(prompt: str) -> str:
     if close_idx == -1 or not text[close_idx + 1:].lstrip().lower().startswith("from <picture 1>"):
         return text
     inner = text[open_idx + 1:close_idx].strip()
-    return inner if _is_complete_prompt(inner) else text
+    return inner if is_complete_prompt(inner) else text
 
 
-def _is_video_path(p: str) -> bool:
+def is_video_path(p: str) -> bool:
     return Path(p).suffix.lower() in (".mp4", ".mov", ".mkv", ".webm", ".avi")
 
 
@@ -152,7 +152,7 @@ def _is_video_path(p: str) -> bool:
 GUIDE_MP_CARTOON = "0.46"
 
 
-def _resolve_guide_mp(guide_mp: str, char_type: str) -> str:
+def resolve_guide_mp(guide_mp: str, char_type: str) -> str:
     """Returns the bare megapixel number for the `--ref guide.mp4:<N>mp` suffix, or '' for tela's default.
     '' or 'auto' -> cartoon_3d uses the finer guide, everything else keeps tela's default (0.23)."""
     val = (guide_mp or "auto").strip().lower()
@@ -168,5 +168,14 @@ def _resolve_guide_mp(guide_mp: str, char_type: str) -> str:
     return "" if abs(num - 0.23) < 1e-6 else f"{num:g}"
 
 
-def _is_audio_path(p: str) -> bool:
+def is_audio_path(p: str) -> bool:
     return Path(p).suffix.lower() in (".wav", ".mp3", ".m4a", ".flac", ".aac", ".ogg")
+
+
+# ---- 旧名兼容（Phase 1b：跨模块函数改为公开命名，旧的 _ 前缀名保留为别名）----
+_build_swap_prompt = build_swap_prompt
+_is_audio_path = is_audio_path
+_is_complete_prompt = is_complete_prompt
+_is_video_path = is_video_path
+_resolve_guide_mp = resolve_guide_mp
+_unwrap_nested_swap_prompt = unwrap_nested_swap_prompt

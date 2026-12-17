@@ -38,6 +38,7 @@
 - 模型管家新增两个可选 LoRA：`anyflow2_h3_ref2va_33b_4step_bf16` / `anyflow2_h3_t2va_33b_4step_bf16`（各约 2.8 GB，Apache-2.0，HF `sfumato-ai/AnyFlow2-H3-safetensors`）
 
 ### Changed
+- Phase 1b 收尾：`TaskManager` 拆成 `ProcessRunner`（子进程、日志、HUD、取消）与 `BatchQueue`（批次、编号、落盘、重试、pump），`tasks/manager.py` 只剩合体与 `start_task`；53 个跨模块 `_` 函数和队列方法改为公开名，旧名全部保留为别名（`tests/test_phase1b_split.py` 逐一核对）
 - 项目主方向改为 8 GB 及以下显卡：显存自动分档 4G→3gb、6G→4gb、8G→6gb（「低显存」再降一档），>16 GB 交给 tela auto
 - 推荐 tela 版本改为 **0.5.22**（#387 修复 0.5.21 的文本编码器常驻内存 #385）；Windows 上提示 0.5.22 已知问题 #411
 - tela ≥ 0.5.22 时预览改传 `--preview linear`（0.5.22 的 `on` 会联网下载 TAEH3 预览解码器）

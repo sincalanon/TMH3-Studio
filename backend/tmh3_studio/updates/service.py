@@ -29,7 +29,7 @@ def _ver_tuple(v: str) -> tuple[int, ...]:
     return tuple(int(x) for x in nums[:3]) if nums else (0,)
 
 
-def _github_token() -> str:
+def github_token() -> str:
     """读取本机 GitHub CLI 凭证（仅服务端使用，绝不返回前端），用于绕开匿名 API 限流。"""
     tok = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
     if tok:
@@ -50,12 +50,12 @@ def _github_token() -> str:
     return ""
 
 
-def _detect_tela_version() -> str:
+def detect_tela_version_text() -> str:
     """本机 Tela 主程序版本（委托 engine.version：优先 tela --version，再读 bin/tela.version）。"""
     return detect_tela_version().version
 
 
-def _spark_supported() -> bool:
+def spark_supported() -> bool:
     """`--spark` 在 tela 0.4.37 / 0.5.1 / 0.5.8 中都仍然存在（plan/make.cpp 的 "spark" 选项）。
 
     旧版代码认为「0.5.0 起移除了 --spark」并在 0.5.x 上关闭稀疏注意力加速，经源码核实这是误判，
@@ -64,7 +64,7 @@ def _spark_supported() -> bool:
     return True
 
 
-def _check_one_release(api_url: str, repo: str, local_ver: str,
+def check_one_release(api_url: str, repo: str, local_ver: str,
                        headers: dict[str, str]) -> dict[str, Any]:
     """检查单个仓库：返回状态、最新版本、发布页与更新提示。"""
     item: dict[str, Any] = {
@@ -97,7 +97,7 @@ def _check_one_release(api_url: str, repo: str, local_ver: str,
 
 
 
-def _annotate_tela_recommended(item: dict[str, Any]) -> dict[str, Any]:
+def annotate_tela_recommended(item: dict[str, Any]) -> dict[str, Any]:
     """在 tela 检查结果上标注推荐版本（RECOMMENDED_TELA）。
 
     推荐版本 ≠ 最新版本：latest 可能更新但未经 TMH3-Studio 验证；低于推荐版本时给出升级理由。
@@ -113,3 +113,11 @@ def _annotate_tela_recommended(item: dict[str, Any]) -> dict[str, Any]:
         if item.get("status") == "latest":
             item["status"] = "update"
     return item
+
+
+# ---- 旧名兼容（Phase 1b：跨模块函数改为公开命名，旧的 _ 前缀名保留为别名）----
+_annotate_tela_recommended = annotate_tela_recommended
+_check_one_release = check_one_release
+_detect_tela_version = detect_tela_version_text
+_github_token = github_token
+_spark_supported = spark_supported

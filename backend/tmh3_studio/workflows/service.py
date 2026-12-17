@@ -8,7 +8,7 @@ from fastapi import HTTPException
 from tmh3_studio.core.config import load_workflows
 from tmh3_studio.tasks.manager import TASKS
 
-def _workflow_resolve_payload(name: str, base: dict[str, Any] | None = None) -> dict[str, Any]:
+def workflow_resolve_payload(name: str, base: dict[str, Any] | None = None) -> dict[str, Any]:
     """按名字把工作流预设展开成生成请求 payload。优先级：base(显式) > 预设 defaults > 引擎参数 > 自动。"""
     data = load_workflows()
     wf = data.get("workflows", {}).get(name)
@@ -44,7 +44,7 @@ def _workflow_resolve_payload(name: str, base: dict[str, Any] | None = None) -> 
     return payload
 
 
-def _apply_workflow_to_req(req) -> None:
+def apply_workflow_to_req(req) -> None:
     """若请求带 workflow 名，用预设展开覆盖 req 字段（显式字段优先）。"""
     name = getattr(req, "workflow", "") or ""
     if not name:
@@ -66,3 +66,8 @@ def _apply_workflow_to_req(req) -> None:
         if k not in given and hasattr(req, k):
             setattr(req, k, v)
     TASKS.log(f"🔧 应用工作流预设「{name}」：主模型={req.checkpoint} LoRA数={len(req.loras)} 引擎参数={engine}")
+
+
+# ---- 旧名兼容（Phase 1b：跨模块函数改为公开命名，旧的 _ 前缀名保留为别名）----
+_apply_workflow_to_req = apply_workflow_to_req
+_workflow_resolve_payload = workflow_resolve_payload

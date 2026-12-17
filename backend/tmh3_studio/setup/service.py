@@ -15,7 +15,7 @@ from tmh3_studio.core.system import check_cuda_runtime_details, find_tool, injec
 from tmh3_studio.engine.model_registry import MODEL_CATALOG, flatten_subfolders_with_hardlinks
 from tmh3_studio.tasks.manager import TASKS
 
-def _resolve_comfy_models_dir(raw_path: str) -> Path:
+def resolve_comfy_models_dir(raw_path: str) -> Path:
     p = Path(raw_path.strip().strip('"'))
     if (p / "diffusion_models").is_dir() or (p / "vae").is_dir() or p.name.lower() == "models":
         return p
@@ -26,7 +26,7 @@ def _resolve_comfy_models_dir(raw_path: str) -> Path:
     return p
 
 
-def _try_copy_cublas_from_paths(extra_roots: list[Path]) -> str:
+def try_copy_cublas_from_paths(extra_roots: list[Path]) -> str:
     """Adds discovered local CUDA 12 runtime dirs to PATH without copying NVIDIA DLLs, and borrows local ffmpeg if present."""
     if os.name != "nt":
         return "已就绪"
@@ -85,14 +85,14 @@ def _local_ai_search_roots() -> list[Path]:
     return roots
 
 
-def _worker_fix_cublas() -> dict[str, Any]:
+def worker_fix_cublas() -> dict[str, Any]:
     details = check_cuda_runtime_details()
     if details["ok"]:
         TASKS.log("✓ CUDA 12 全套核心运行库 (cudart / cublas / cublasLt) 已就绪！")
         return {"ok": True, "source": "already_installed"}
 
     TASKS.log(f"正在本机检测现有 CUDA 12 运行库 (需补齐: {', '.join(details['missing_dlls'])}) ...")
-    found_dir = _try_copy_cublas_from_paths(_local_ai_search_roots())
+    found_dir = try_copy_cublas_from_paths(_local_ai_search_roots())
     details = check_cuda_runtime_details()
     if details["ok"]:
         TASKS.log(f"✓ 已自动关联本机现有 CUDA 12 运行库：{found_dir}")
@@ -180,12 +180,12 @@ def _download_file_stream(url: str, dst: Path, label: str) -> bool:
     return False
 
 
-def _worker_fix_ffmpeg() -> dict[str, Any]:
+def worker_fix_ffmpeg() -> dict[str, Any]:
     if find_tool("ffmpeg") and find_tool("ffprobe"):
         TASKS.log("✓ FFmpeg 与 FFprobe 音视频组件已就绪！")
         return {"ok": True}
 
-    _try_copy_cublas_from_paths(_local_ai_search_roots())
+    try_copy_cublas_from_paths(_local_ai_search_roots())
     if find_tool("ffmpeg") and find_tool("ffprobe"):
         TASKS.log("✓ 已从本机现有环境自动关联 FFmpeg 与 FFprobe！")
         return {"ok": True}
@@ -221,9 +221,9 @@ def _worker_fix_ffmpeg() -> dict[str, Any]:
     return {"ok": True}
 
 
-def _worker_fix_all_env() -> dict[str, Any]:
-    _worker_fix_cublas()
-    _worker_fix_ffmpeg()
+def worker_fix_all_env() -> dict[str, Any]:
+    worker_fix_cublas()
+    worker_fix_ffmpeg()
     return {"ok": True}
 
 
@@ -253,13 +253,13 @@ def _ensure_download_sdks() -> None:
             raise RuntimeError("安装下载组件失败，请检查网络连接。")
 
 
-def _worker_download_models(model_ids: list[str], models_dir: Path) -> dict[str, Any]:
+def worker_download_models(model_ids: list[str], models_dir: Path) -> dict[str, Any]:
     if not check_cuda_runtime_details()["ok"]:
         TASKS.log("▶ [前置环境自检 1/2] 检测到缺少 CUDA 12 运行库，正在自动静默补齐...")
-        _worker_fix_cublas()
+        worker_fix_cublas()
     if not (find_tool("ffmpeg") and find_tool("ffprobe")):
         TASKS.log("▶ [前置环境自检 2/2] 检测到缺少 FFmpeg 音视频组件，正在自动静默配齐...")
-        _worker_fix_ffmpeg()
+        worker_fix_ffmpeg()
     if not model_ids:
         TASKS.log("✓ 运行环境与所选套餐模型已全部齐备！")
         return {"ok": True, "completed": []}
@@ -365,7 +365,7 @@ def _worker_download_models(model_ids: list[str], models_dir: Path) -> dict[str,
 # ==============================================================================
 # Local INT4 Quantizer (Bake 11.8GB INT4 locally from 21GB INT8 in ~20s)
 # ==============================================================================
-def _worker_quantize_int4(models_dir: Path, src_ckpt: str, dst_name: str) -> dict[str, Any]:
+def worker_quantize_int4(models_dir: Path, src_ckpt: str, dst_name: str) -> dict[str, Any]:
     src_path = models_dir / "diffusion_models" / src_ckpt
     if not src_path.is_file():
         raise RuntimeError(f"找不到源模型：{src_path}")
@@ -387,3 +387,13 @@ def _worker_quantize_int4(models_dir: Path, src_ckpt: str, dst_name: str) -> dic
     if rc != 0 or not dst_path.is_file():
         raise RuntimeError("本地压制 INT4 未成功，请查看实时日志。")
     return {"ok": True, "output_model": dst_name}
+
+
+# ---- 旧名兼容（Phase 1b：跨模块函数改为公开命名，旧的 _ 前缀名保留为别名）----
+_resolve_comfy_models_dir = resolve_comfy_models_dir
+_try_copy_cublas_from_paths = try_copy_cublas_from_paths
+_worker_download_models = worker_download_models
+_worker_fix_all_env = worker_fix_all_env
+_worker_fix_cublas = worker_fix_cublas
+_worker_fix_ffmpeg = worker_fix_ffmpeg
+_worker_quantize_int4 = worker_quantize_int4

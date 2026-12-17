@@ -51,11 +51,11 @@ def test_capabilities_recommended(ver, upgrade, spill, branch_crash, anyflow, up
 
 
 def test_annotate_recommended():
-    from tmh3_studio.updates.service import _annotate_tela_recommended
+    from tmh3_studio.updates.service import annotate_tela_recommended
 
-    it = _annotate_tela_recommended({"current": "0.5.20", "latest": "0.5.22", "status": "latest", "message": ""})
+    it = annotate_tela_recommended({"current": "0.5.20", "latest": "0.5.22", "status": "latest", "message": ""})
     assert it["below_recommended"] and "0.5.22" in it["message"] and it["status"] == "update"
-    it = _annotate_tela_recommended({"current": "0.5.22", "latest": "0.5.23", "status": "update", "message": "发现新版本 v0.5.23"})
+    it = annotate_tela_recommended({"current": "0.5.22", "latest": "0.5.23", "status": "update", "message": "发现新版本 v0.5.23"})
     assert not it["below_recommended"] and it["message"] == "发现新版本 v0.5.23"
 
 

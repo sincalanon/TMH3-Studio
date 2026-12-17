@@ -7,7 +7,7 @@ from typing import Any
 
 from tmh3_studio.core.paths import ANSI_RE
 
-def _parse_run_params(history_lines: list[str]) -> dict[str, Any]:
+def parse_run_params(history_lines: list[str]) -> dict[str, Any]:
     """从本次任务的日志行解析真实执行参数：seed / steps / lora。"""
     out: dict[str, Any] = {}
     seed = ""
@@ -63,7 +63,7 @@ _PROGRESS_BLOCK_RE = re.compile(r"[█▓▒░]+")
 _PROGRESS_BLOCK_WEIGHT = {"█": 1.0, "▓": 0.7, "▒": 0.4, "░": 0.0}
 
 
-def _parse_tela_progress(text: str) -> tuple[int, str]:
+def parse_tela_progress(text: str) -> tuple[int, str]:
     """解析 tela 引擎的一行输出，返回 (0-99 百分比, 阶段名)。无有效信号返回 (0, '')。
 
     信号优先级（可靠性从高到低）：
@@ -108,3 +108,8 @@ def _parse_tela_progress(text: str) -> tuple[int, str]:
     if stage:
         return _PROGRESS_STAGE_RANGES[stage][0], stage
     return 0, ""
+
+
+# ---- 旧名兼容（Phase 1b：跨模块函数改为公开命名，旧的 _ 前缀名保留为别名）----
+_parse_run_params = parse_run_params
+_parse_tela_progress = parse_tela_progress

@@ -12,7 +12,7 @@ from tmh3_studio.core.paths import BIN_DIR, OUTPUT_DIR, TELA_EXE
 from tmh3_studio.core.system import compute_vram_budget_flags
 from tmh3_studio.engine.model_registry import scan_models_directory
 from tmh3_studio.tasks.manager import TASKS
-from tmh3_studio.updates.service import _spark_supported
+from tmh3_studio.updates.service import spark_supported
 
 def align32(val: int) -> int:
     return max(256, int(round(val / 32.0)) * 32)
@@ -143,7 +143,7 @@ def select_quant_and_lora_flags(
     if (engine.get("cuda_graph") or "").strip() not in ("", "auto"):
         flags += ["--cuda-graph", str(engine["cuda_graph"]).strip()]
 
-    if is_video and _spark_supported():
+    if is_video and spark_supported():
         if vram_policy == "speed":
             flags += ["--spark", "on"]
         elif vram_policy == "quality":
@@ -239,7 +239,7 @@ IMAGE_SIZE_MAP = {
 _TELA_RENDER_HELP_CACHE: str | None = None
 
 
-def _get_tela_render_help() -> str:
+def get_tela_render_help() -> str:
     global _TELA_RENDER_HELP_CACHE
     if _TELA_RENDER_HELP_CACHE is not None:
         return _TELA_RENDER_HELP_CACHE
@@ -262,7 +262,7 @@ def _get_tela_render_help() -> str:
         return ""
 
 
-def _write_utf8_prompt_file(prefix: str, prompt_text: str) -> Path:
+def write_utf8_prompt_file(prefix: str, prompt_text: str) -> Path:
     """Writes prompt as pure UTF-8 (no BOM) file for `tela render --prompt @file.txt`.
     Bypasses Windows C++ char** argv CP936/GBK transcoding corruption on Chinese prompts & multiline text!
     """
@@ -271,3 +271,8 @@ def _write_utf8_prompt_file(prefix: str, prompt_text: str) -> Path:
     pfile.write_text(prompt_text.strip(), encoding="utf-8")
     TASKS.log(f"[PROMPT UTF-8] {prompt_text.strip()}")
     return pfile
+
+
+# ---- 旧名兼容（Phase 1b：跨模块函数改为公开命名，旧的 _ 前缀名保留为别名）----
+_get_tela_render_help = get_tela_render_help
+_write_utf8_prompt_file = write_utf8_prompt_file

@@ -54,10 +54,10 @@ def test_detect_and_capabilities(fake, abi, multi, motion_fix, max_videos):
 
 
 def test_spark_not_disabled_on_05():
-    from tmh3_studio.updates.service import _spark_supported
+    from tmh3_studio.updates.service import spark_supported
 
     _set_fake_version("0.5.8")
-    assert _spark_supported() is True
+    assert spark_supported() is True
 
 
 def test_normalize_mp():

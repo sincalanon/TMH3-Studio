@@ -8,7 +8,7 @@ from typing import Any
 
 from tmh3_studio.core.paths import OUTPUT_DIR
 
-def _save_generated_meta(result: dict[str, Any] | None, started_at: float, elapsed: float) -> None:
+def save_generated_meta(result: dict[str, Any] | None, started_at: float, elapsed: float) -> None:
     """把生成耗时/开始时间写到成品旁 sidecar（同名 .meta.json），供作品详情读取。"""
     if not isinstance(result, dict):
         return
@@ -40,3 +40,7 @@ def _save_generated_meta(result: dict[str, Any] | None, started_at: float, elaps
         )
     except OSError:
         pass
+
+
+# ---- 旧名兼容（Phase 1b：跨模块函数改为公开命名，旧的 _ 前缀名保留为别名）----
+_save_generated_meta = save_generated_meta

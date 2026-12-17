@@ -8,11 +8,11 @@ from fastapi import Request
 from tmh3_studio.core.config import load_config, load_workflows
 from tmh3_studio.core.paths import OUTPUT_DIR
 from tmh3_studio.engine.doctor import run_tela_doctor
-from tmh3_studio.engine.workers import _worker_gen_image, _worker_gen_video
+from tmh3_studio.engine.workers import worker_gen_image, worker_gen_video
 from tmh3_studio.tasks.schemas import BatchJobReq, ImageGenReq, VideoGenReq
 from tmh3_studio.tasks.manager import BatchSkipped
-from tmh3_studio.tasks.materials import _assert_materials_present
-from tmh3_studio.workflows.service import _apply_workflow_to_req
+from tmh3_studio.tasks.materials import assert_materials_present
+from tmh3_studio.workflows.service import apply_workflow_to_req
 
 def run_batch_generation(job: dict[str, Any]) -> dict[str, Any]:
     """执行一个批量任务的真实生成，复用中台正式入口的全部逻辑。"""
@@ -27,13 +27,13 @@ def run_batch_generation(job: dict[str, Any]) -> dict[str, Any]:
             image_fields["ref_images"] = [str(x) for x in refs]
             image_fields.setdefault("ref_image", str(refs[0]))
         req = ImageGenReq(**image_fields)
-        _assert_materials_present(req, batch=True)
-        _apply_workflow_to_req(req)
+        assert_materials_present(req, batch=True)
+        apply_workflow_to_req(req)
         cfg = load_config()
         if not cfg.get("models_dir"):
             raise BatchSkipped("请先配置模型目录")
         doc = run_tela_doctor(cfg["models_dir"])
-        return _worker_gen_image(req, cfg, doc["vram_total_gb"])
+        return worker_gen_image(req, cfg, doc["vram_total_gb"])
 
     # 视频：构造请求，显式字段（workflow/seconds/size/overrides 展开）优先
     fields = {k: v for k, v in payload.items() if k in VideoGenReq.model_fields}
@@ -45,17 +45,17 @@ def run_batch_generation(job: dict[str, Any]) -> dict[str, Any]:
         fields.setdefault("video_submode", "multiref")
     req = VideoGenReq(**fields)
     # 执行前二次校验：排队期间素材可能被删，缺失则跳过该任务并给出明确路径（不阻塞整批）
-    _assert_materials_present(req, batch=True)
+    assert_materials_present(req, batch=True)
     # 完全复用正式生成路径：预设展开 → 配置校验 → 引擎 worker（含提示词转换/中文拦截）
-    _apply_workflow_to_req(req)
+    apply_workflow_to_req(req)
     cfg = load_config()
     if not cfg.get("models_dir"):
         raise BatchSkipped("请先配置模型目录")
     doc = run_tela_doctor(cfg["models_dir"])
-    return _worker_gen_video(req, cfg, doc["vram_total_gb"])
+    return worker_gen_video(req, cfg, doc["vram_total_gb"])
 
 
-def _batch_job_kind(job: BatchJobReq) -> str:
+def batch_job_kind(job: BatchJobReq) -> str:
     """推断批量任务类型：显式 kind 优先 → 工作流预设 kind → 默认 video。
 
     生图（image）走自然语言提示词，不套视频的 H3 六段 / 中文正文拦截规则。
@@ -73,7 +73,7 @@ def _batch_job_kind(job: BatchJobReq) -> str:
     return "video"
 
 
-def _request_source(request: Request) -> str:
+def request_source(request: Request) -> str:
     """识别任务触发来源：mcp（外部 Agent / MCP 客户端）或 local（本软件前端）。
 
     优先级：
@@ -120,7 +120,7 @@ def _result_file_exists(result: Any) -> bool:
         return False
 
 
-def _batch_public_state(st: dict[str, Any] | None) -> dict[str, Any]:
+def batch_public_state(st: dict[str, Any] | None) -> dict[str, Any]:
     if not st:
         return {"batch_id": "", "status": "idle", "items": [], "total": 0}
     items = []
@@ -144,3 +144,9 @@ def _batch_public_state(st: dict[str, Any] | None) -> dict[str, Any]:
         "created_at": st.get("created_at", ""), "finished_at": st.get("finished_at", ""),
         "on_error": st.get("on_error", "continue"),
     }
+
+
+# ---- 旧名兼容（Phase 1b：跨模块函数改为公开命名，旧的 _ 前缀名保留为别名）----
+_batch_job_kind = batch_job_kind
+_batch_public_state = batch_public_state
+_request_source = request_source

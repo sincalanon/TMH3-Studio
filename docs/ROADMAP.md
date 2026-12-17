@@ -10,7 +10,7 @@
 - ✅ 1a 根目录可配置（`TMH3_STUDIO_ROOT`）；bootstrap.ps1 / mcp-autostart.ps1 / MCP 桥接路径适配新结构
 - ✅ 1a 测试：54 个旧路由契约测试 + 假 tela CLI 端到端（提交 → 队列 → 产物落盘 → sidecar → 历史）
 - ✅ 1b 为高频接口补 `response_model`（status / task / batch / library / workflows / performance / engine/version），前端响应类型改为自动生成；无损（extra=allow + exclude_unset，测试逐字段比对）（2026-12-14）
-- ⬜ 1b `_` 前缀的跨模块函数改为公开命名；`TaskManager` 拆为 Queue（批次）+ Runner（子进程）
+- ✅ 1b `_` 前缀的跨模块函数改为公开命名（53 个，旧名保留别名）；`TaskManager` 拆为 `BatchQueue`（批次，tasks/batch_queue.py）+ `ProcessRunner`（子进程，tasks/process_runner.py），`TASKS` 单例与旧方法名不变（2026-12-17）
 - ✅ 1b 导入期副作用移出：建目录改为 `ensure_runtime_dirs()` 在 `create_app()` 调用，`main.app` 首次访问才创建，tela 版本探测在 lifespan 后台预热（2026-12-14）
 - ✅ 1b `schemas.py` 按模块拆分（setup / settings / llm / tasks / library / workflows 各自的 schemas.py，旧路径保留兼容层）；21 个枚举字段改为 `Literal`（2026-12-14）
 

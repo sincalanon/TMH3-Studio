@@ -8,13 +8,13 @@ from typing import Any
 
 from tmh3_studio.core.paths import OUTPUT_DIR, TELA_EXE
 from tmh3_studio.core.system import find_tool
-from tmh3_studio.engine.flags import IMAGE_SIZE_MAP, _get_tela_render_help, _write_utf8_prompt_file, align32, parse_extra_cli_args, resolve_auto_checkpoint_and_lora, seconds_to_h3_frames, select_quant_and_lora_flags
+from tmh3_studio.engine.flags import IMAGE_SIZE_MAP, get_tela_render_help, write_utf8_prompt_file, align32, parse_extra_cli_args, resolve_auto_checkpoint_and_lora, seconds_to_h3_frames, select_quant_and_lora_flags
 from tmh3_studio.engine.h3_prompt_format import ensure_visual_purity, format_h3_ref_prompt_auto, has_cjk_outside_dialogue, validate_h3_prompt
-from tmh3_studio.engine.swap_prompt import _build_swap_prompt, _is_audio_path, _is_complete_prompt, _is_video_path, _resolve_guide_mp, _unwrap_nested_swap_prompt
+from tmh3_studio.engine.swap_prompt import build_swap_prompt, is_audio_path, is_complete_prompt, is_video_path, resolve_guide_mp, unwrap_nested_swap_prompt
 from tmh3_studio.library.media import probe_media_file
 from tmh3_studio.tasks.schemas import ImageGenReq, SwapGenReq, VideoGenReq
 from tmh3_studio.tasks.manager import TASKS
-from tmh3_studio.updates.service import _spark_supported
+from tmh3_studio.updates.service import spark_supported
 from tmh3_studio.engine.refs import build_multiref
 from tmh3_studio.engine.lowmem import apply_lowmem_flags
 from tmh3_studio.engine.version import capabilities as tela_capabilities
@@ -27,7 +27,7 @@ from tmh3_studio.engine.viggle import (
     viggle_render_args,
 )
 
-def _worker_gen_image(req: ImageGenReq, cfg: dict[str, Any], vram_tier: float) -> dict[str, Any]:
+def worker_gen_image(req: ImageGenReq, cfg: dict[str, Any], vram_tier: float) -> dict[str, Any]:
     models_dir = cfg["models_dir"]
     size = IMAGE_SIZE_MAP.get((req.aspect, req.megapixels), "1728x2368")
     ts = datetime.datetime.now().strftime("%m%d_%H%M%S")
@@ -75,7 +75,7 @@ def _worker_gen_image(req: ImageGenReq, cfg: dict[str, Any], vram_tier: float) -
                 pic_tags = " and ".join(f"<Picture {i}>" for i in range(1, len(refs) + 1))
                 prompt = f"Compose scene combining {pic_tags}: {prompt}"
 
-    pfile = _write_utf8_prompt_file("img", prompt)
+    pfile = write_utf8_prompt_file("img", prompt)
     cmd = apply_lowmem_flags(cmd, cfg, tela_capabilities())
     cmd += ["--prompt", f"@{pfile}", "-o", str(out_path)]
     TASKS.log(f"执行超清生图 ({size}, 参考图数={len(refs)}) ...")
@@ -90,9 +90,9 @@ def _worker_gen_image(req: ImageGenReq, cfg: dict[str, Any], vram_tier: float) -
     }
 
 
-def _worker_gen_video(req: VideoGenReq, cfg: dict[str, Any], vram_tier: str) -> dict[str, Any]:
+def worker_gen_video(req: VideoGenReq, cfg: dict[str, Any], vram_tier: str) -> dict[str, Any]:
     if (req.video_submode or "standard") == "extend":
-        return _worker_gen_extend(req, cfg, vram_tier)
+        return worker_gen_extend(req, cfg, vram_tier)
     models_dir = cfg["models_dir"]
     frames = seconds_to_h3_frames(req.seconds)
     ts = datetime.datetime.now().strftime("%m%d_%H%M%S")
@@ -108,7 +108,7 @@ def _worker_gen_video(req: VideoGenReq, cfg: dict[str, Any], vram_tier: str) -> 
             audio_arg = "generate"
     elif req.audio_mode == "forced":
         # Ensure at least one input video has an audio track; otherwise fallback to generate
-        cand_vids = [p for p in req.ref_items if _is_video_path(p)]
+        cand_vids = [p for p in req.ref_items if is_video_path(p)]
         if cand_vids and any(probe_media_file(Path(v)).get("has_audio") for v in cand_vids):
             audio_arg = "forced"
         else:
@@ -168,7 +168,7 @@ def _worker_gen_video(req: VideoGenReq, cfg: dict[str, Any], vram_tier: str) -> 
     # 也可在单次请求用 extra_args 显式加 --window-frames 141 --window-overlap 39 --window-rope local。
     if req.seconds > 10 and str(cfg.get("long_video_window", "off")).lower() in ("on", "true", "1"):
         cmd += ["--window-frames", "141", "--window-overlap", "39", "--window-rope", "local"]
-        if policy != "quality" and _spark_supported():
+        if policy != "quality" and spark_supported():
             cmd += ["--spark", "on"]
 
     _up = (getattr(req, "upscale", "off") or "off").lower()
@@ -191,7 +191,7 @@ def _worker_gen_video(req: VideoGenReq, cfg: dict[str, Any], vram_tier: str) -> 
     _n_refs = 0
     if submode == "multiref":
         _n_refs = sum(1 for x in req.ref_items
-                      if x.strip() and not _is_video_path(x) and not _is_audio_path(x))
+                      if x.strip() and not is_video_path(x) and not is_audio_path(x))
     elif submode == "fl2va":
         _n_refs = (1 if req.first_frame.strip() else 0) + (1 if req.last_frame.strip() else 0)
     elif req.ref_image.strip():
@@ -229,7 +229,7 @@ def _worker_gen_video(req: VideoGenReq, cfg: dict[str, Any], vram_tier: str) -> 
         TASKS.log("⚠ 提示词风险：" + _w)
 
     if submode == "fl2va":
-        help_txt = _get_tela_render_help()
+        help_txt = get_tela_render_help()
         ff = req.first_frame.strip()
         lf = req.last_frame.strip()
         if not ff and not lf:
@@ -269,7 +269,7 @@ def _worker_gen_video(req: VideoGenReq, cfg: dict[str, Any], vram_tier: str) -> 
                 prompt = f"Animate <Picture 1>: {prompt}"
             cmd += ["--ref", f"{req.ref_image.strip()}:0.92mp"]
 
-    pfile = _write_utf8_prompt_file("vid", prompt)
+    pfile = write_utf8_prompt_file("vid", prompt)
     cmd = apply_lowmem_flags(cmd, cfg, tela_capabilities())
     cmd += ["--prompt", f"@{pfile}", "-o", str(out_path)]
     TASKS.log(f"执行有声视频渲染 (子模式={submode}, 模型={effective_ckpt}, 尺寸={req.size}, 时长={req.seconds}秒/{frames}帧) ...")
@@ -302,7 +302,7 @@ def _check_video_prompt(prompt: str) -> tuple[str, list[str]]:
     return prompt, warns
 
 
-def _worker_gen_extend(req: VideoGenReq, cfg: dict[str, Any], vram_tier: str) -> dict[str, Any]:
+def worker_gen_extend(req: VideoGenReq, cfg: dict[str, Any], vram_tier: str) -> dict[str, Any]:
     """视频续写：截原视频末尾 → tela --extend 接着生成 → 可选拼回完整版。见 engine/extend.py。"""
     from tmh3_studio.engine.extend import join_cmd, plan_extend, resolve_extend_source, tail_cmd
 
@@ -350,7 +350,7 @@ def _worker_gen_extend(req: VideoGenReq, cfg: dict[str, Any], vram_tier: str) ->
         TASKS.log(f"⚡ AnyFlow 2.0 加速：{acc.lora_file} · {acc.engine['steps']} 步")
 
     prompt, warns = _check_video_prompt(req.prompt.strip())
-    pfile = _write_utf8_prompt_file("vid", prompt)
+    pfile = write_utf8_prompt_file("vid", prompt)
     # 不传 --size：tela 沿用衔接段自身尺寸，锁定的画面不被重采样（tela PR #369）
     cmd = [
         str(TELA_EXE), "render", "--models", models_dir, "--checkpoint", effective_ckpt,
@@ -404,7 +404,7 @@ def _worker_gen_extend(req: VideoGenReq, cfg: dict[str, Any], vram_tier: str) ->
     }
 
 
-def _worker_gen_swap(req: SwapGenReq, cfg: dict[str, Any], vram_tier: str) -> dict[str, Any]:
+def worker_gen_swap(req: SwapGenReq, cfg: dict[str, Any], vram_tier: str) -> dict[str, Any]:
     models_dir = cfg["models_dir"]
     ffmpeg = find_tool("ffmpeg")
     if not ffmpeg:
@@ -516,15 +516,15 @@ def _worker_gen_swap(req: SwapGenReq, cfg: dict[str, Any], vram_tier: str) -> di
     extra_imgs = [Path(p.strip()) for p in req.extra_ref_images if p.strip() and Path(p.strip()).is_file()][:6]
 
     # Assemble prompt (uses exact frontend preview/custom prompt when provided; otherwise builds consistently)
-    custom_prompt = _unwrap_nested_swap_prompt(req.custom_prompt)
+    custom_prompt = unwrap_nested_swap_prompt(req.custom_prompt)
     if custom_prompt != req.custom_prompt.strip():
         TASKS.log("ℹ️ 检测到完整提示词被外层模板重复包裹，已自动解包为内层完整指令。")
     if custom_prompt.strip():
         final_prompt = custom_prompt.strip()
-    elif _is_complete_prompt(req.role_desc):
+    elif is_complete_prompt(req.role_desc):
         final_prompt = req.role_desc.strip()
     else:
-        final_prompt = _build_swap_prompt(
+        final_prompt = build_swap_prompt(
             role_desc=req.role_desc,
             target_desc=req.target_desc,
             char_type=req.char_type,
@@ -557,7 +557,7 @@ def _worker_gen_swap(req: SwapGenReq, cfg: dict[str, Any], vram_tier: str) -> di
     cmd += ["--ref", f"{role_p}:{img_cap}"]
     for ep in extra_imgs:
         cmd += ["--ref", f"{ep}:0.5mp"]
-    guide_mp = _resolve_guide_mp(req.guide_mp, req.char_type)
+    guide_mp = resolve_guide_mp(req.guide_mp, req.char_type)
     if guide_mp:
         TASKS.log(f"参考视频精细度：guide_megapixels={guide_mp}（Tela 默认 0.23；卡通/Q版角色自动提高以保住头身比）")
     cmd += [
@@ -573,12 +573,12 @@ def _worker_gen_swap(req: SwapGenReq, cfg: dict[str, Any], vram_tier: str) -> di
 
     if req.duration_mode == "full" or in_meta["duration"] > 8.0:
         cmd += ["--window-frames", "141", "--window-overlap", "39", "--window-rope", "local"]
-        if policy != "quality" and _spark_supported():
+        if policy != "quality" and spark_supported():
             cmd += ["--spark", "on"]
 
     cmd += parse_extra_cli_args(req.extra_args)
 
-    pfile = _write_utf8_prompt_file("swap", final_prompt)
+    pfile = write_utf8_prompt_file("swap", final_prompt)
     cmd = apply_lowmem_flags(cmd, cfg, tela_capabilities())
     cmd += ["--prompt", f"@{pfile}", "-o", str(out_path)]
 
@@ -614,10 +614,10 @@ def _run_viggle_swap(req: SwapGenReq, cfg: dict[str, Any], vram_tier: Any, model
     if pin >= 0 and n_frames and pin >= n_frames:
         raise RuntimeError(f"锁定帧号 {pin} 超出了本次原视频片段的帧数（约 {n_frames} 帧，24 fps）。")
 
-    custom_prompt = _unwrap_nested_swap_prompt(req.custom_prompt).strip()
+    custom_prompt = unwrap_nested_swap_prompt(req.custom_prompt).strip()
     if custom_prompt:
         final_prompt = custom_prompt
-    elif _is_complete_prompt(req.role_desc):
+    elif is_complete_prompt(req.role_desc):
         final_prompt = req.role_desc.strip()
     else:
         final_prompt = build_viggle_prompt(
@@ -657,7 +657,7 @@ def _run_viggle_swap(req: SwapGenReq, cfg: dict[str, Any], vram_tier: Any, model
     if req.steps and req.steps != 6:
         TASKS.log("ℹ️ Viggle Remake 固定 6 步（官方 knots），已忽略自定义步数。")
     cmd += parse_extra_cli_args(req.extra_args)
-    pfile = _write_utf8_prompt_file("swap", final_prompt)
+    pfile = write_utf8_prompt_file("swap", final_prompt)
     cmd = apply_lowmem_flags(cmd, cfg, tela_capabilities())
     cmd += ["--prompt", f"@{pfile}", "-o", str(out_path)]
 
@@ -672,3 +672,10 @@ def _run_viggle_swap(req: SwapGenReq, cfg: dict[str, Any], vram_tier: Any, model
         "name": out_path.name,
         "engine": "viggle",
     }
+
+
+# ---- 旧名兼容（Phase 1b：跨模块函数改为公开命名，旧的 _ 前缀名保留为别名）----
+_worker_gen_extend = worker_gen_extend
+_worker_gen_image = worker_gen_image
+_worker_gen_swap = worker_gen_swap
+_worker_gen_video = worker_gen_video

@@ -419,7 +419,7 @@ def t_workflow_run(args):
             base[k] = args[k]
     r = _resolve_workflow(name, base)
     endpoint = r.get("endpoint") or "/api/generate/video"
-    # 按 workflow 名提交：中台 _apply_workflow_to_req 以 dict 形式注入 loras。
+    # 按 workflow 名提交：中台 apply_workflow_to_req 以 dict 形式注入 loras。
     # 直接提交 resolve 的 payload 会把 LoraSpec 经 Pydantic 对象化，导致 path 被字符串化。
     payload = {"workflow": name, "prompt": prompt}
     for k, v in base.items():

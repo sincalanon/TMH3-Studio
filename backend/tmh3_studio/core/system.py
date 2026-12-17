@@ -325,7 +325,7 @@ def vram_snapshot_lines() -> list[str]:
     return lines
 
 
-def _cpu_usage_percent() -> float:
+def cpu_usage_percent() -> float:
     """毫秒级 CPU 占用：直接调 Windows GetSystemTimes 两次采样算差值，不启动 PowerShell。"""
     if os.name != "nt":
         try:
@@ -365,3 +365,7 @@ def _cpu_usage_percent() -> float:
         return round(max(0.0, min(100.0, pct)), 1)
     except Exception:
         return 0.0
+
+
+# ---- 旧名兼容（Phase 1b：跨模块函数改为公开命名，旧的 _ 前缀名保留为别名）----
+_cpu_usage_percent = cpu_usage_percent

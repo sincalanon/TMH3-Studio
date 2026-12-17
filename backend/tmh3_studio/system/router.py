@@ -17,7 +17,7 @@ from tmh3_studio.core.paths import BIN_DIR, DEBUG_LOG_FILE, ROOT_DIR, TELA_EXE
 from tmh3_studio.core.system import check_cuda_runtime_details, find_tool, get_host_ram_gb, inspect_nvidia_driver, list_windows_drives
 from tmh3_studio.engine.doctor import run_tela_doctor
 from tmh3_studio.engine.model_registry import scan_models_directory
-from tmh3_studio.llm.service import _llm_configured
+from tmh3_studio.llm.service import llm_configured
 from tmh3_studio.system.service import clean_generated_cache, collect_performance
 from tmh3_studio.tasks.manager import TASKS
 from fastapi import APIRouter
@@ -37,7 +37,7 @@ def api_status() -> dict[str, Any]:
     scan = scan_models_directory(models_path)
     return {
         "config": cfg,
-        "llm_enabled": _llm_configured(cfg),
+        "llm_enabled": llm_configured(cfg),
         "env": {
             "root_dir": str(ROOT_DIR),
             "ram_total_gb": doctor.get("ram_total_gb") or get_host_ram_gb(),

@@ -19,7 +19,7 @@ from tmh3_studio.core.paths import OUTPUT_DIR
 from tmh3_studio.core.system import find_tool
 from tmh3_studio.library.media import probe_media_file
 
-def _llm_is_local(base_url: str) -> bool:
+def llm_is_local(base_url: str) -> bool:
     try:
         host = (urlparse(base_url.strip()).hostname or "").lower()
     except Exception:
@@ -27,20 +27,20 @@ def _llm_is_local(base_url: str) -> bool:
     return host in ("localhost", "127.0.0.1", "0.0.0.0", "::1") or host.endswith(".local")
 
 
-def _llm_configured(cfg: dict[str, Any]) -> bool:
+def llm_configured(cfg: dict[str, Any]) -> bool:
     base = (cfg.get("llm_api_base") or "").strip()
     key = (cfg.get("llm_api_key") or "").strip()
-    return bool(base) and (bool(key) or _llm_is_local(base))
+    return bool(base) and (bool(key) or llm_is_local(base))
 
 
-def _llm_chat_url(base_url: str) -> str:
+def llm_chat_url(base_url: str) -> str:
     url = base_url.strip().rstrip("/")
     if not url.endswith("/chat/completions"):
         url = url + "/chat/completions"
     return url
 
 
-def _llm_models_url(base_url: str) -> str:
+def llm_models_url(base_url: str) -> str:
     url = base_url.strip().rstrip("/")
     if url.endswith("/chat/completions"):
         url = url[: -len("/chat/completions")]
@@ -49,7 +49,7 @@ def _llm_models_url(base_url: str) -> str:
     return url
 
 
-def _llm_headers(api_key: str) -> dict[str, str]:
+def llm_headers(api_key: str) -> dict[str, str]:
     headers = {"Content-Type": "application/json"}
     k = api_key.strip()
     if k:
@@ -57,7 +57,7 @@ def _llm_headers(api_key: str) -> dict[str, str]:
     return headers
 
 
-def _extract_llm_content(data: dict[str, Any]) -> str:
+def extract_llm_content(data: dict[str, Any]) -> str:
     choices = data.get("choices") or []
     if not choices:
         return ""
@@ -71,7 +71,7 @@ def _extract_llm_content(data: dict[str, Any]) -> str:
     return ""
 
 
-def _parse_llm_json(raw: str) -> dict[str, Any]:
+def parse_llm_json(raw: str) -> dict[str, Any]:
     txt = re.sub(r"<think>.*?</think>", "", raw or "", flags=re.S | re.I).strip()
     m_fence = re.search(r"```(?:json)?\s*(\{.*?\})\s*```", txt, flags=re.S | re.I)
     if m_fence:
@@ -87,7 +87,7 @@ def _parse_llm_json(raw: str) -> dict[str, Any]:
     return obj
 
 
-def _ensure_upload_path(raw_path: str) -> Path:
+def ensure_upload_path(raw_path: str) -> Path:
     p = Path(raw_path.strip()).resolve()
     uploads_root = (OUTPUT_DIR / "uploads").resolve()
     try:
@@ -99,7 +99,7 @@ def _ensure_upload_path(raw_path: str) -> Path:
     return p
 
 
-def _image_to_data_uri(img_path: Path, max_side: int = 1024) -> str:
+def image_to_data_uri(img_path: Path, max_side: int = 1024) -> str:
     """Base64 data URI of an uploaded image; large or exotic-format files are downscaled through ffmpeg."""
     ffmpeg = find_tool("ffmpeg")
     ext = img_path.suffix.lower()
@@ -128,7 +128,7 @@ def _image_to_data_uri(img_path: Path, max_side: int = 1024) -> str:
     return f"data:{mime};base64," + base64.b64encode(img_path.read_bytes()).decode("ascii")
 
 
-def _video_frames_to_data_uri(video_path: Path) -> str:
+def video_frames_to_data_uri(video_path: Path) -> str:
     """Three frames of the clip (20% / 50% / 80%) tiled side by side, so the model sees the whole clip at once."""
     ffmpeg = find_tool("ffmpeg")
     if not ffmpeg:
@@ -161,7 +161,7 @@ def _video_frames_to_data_uri(video_path: Path) -> str:
 _VISION_MODEL_HINT = "请到右上角『⚙ 设置』换成支持看图的模型（如 qwen-vl-max、glm-4.5v、gpt-4o-mini）。"
 
 
-def _vision_error(resp: requests.Response, model_name: str) -> HTTPException:
+def vision_error(resp: requests.Response, model_name: str) -> HTTPException:
     snippet = resp.text[:200].strip()
     if resp.status_code in (400, 404, 422):
         # The request is otherwise trivial, so a client error here almost always means the model cannot take images
@@ -172,9 +172,24 @@ def _vision_error(resp: requests.Response, model_name: str) -> HTTPException:
     return HTTPException(status_code=502, detail=f"视觉模型返回错误 ({resp.status_code})：{snippet}")
 
 
-def _clean_model_output(text: str) -> str:
+def clean_model_output(text: str) -> str:
     """Drops reasoning blocks and code fences some models wrap around their answer."""
     t = re.sub(r"<think>.*?</think>", "", text or "", flags=re.S | re.I).strip()
     t = re.sub(r"^```[a-zA-Z]*\s*", "", t)
     t = re.sub(r"\s*```\s*$", "", t)
     return t.strip()
+
+
+# ---- 旧名兼容（Phase 1b：跨模块函数改为公开命名，旧的 _ 前缀名保留为别名）----
+_clean_model_output = clean_model_output
+_ensure_upload_path = ensure_upload_path
+_extract_llm_content = extract_llm_content
+_image_to_data_uri = image_to_data_uri
+_llm_chat_url = llm_chat_url
+_llm_configured = llm_configured
+_llm_headers = llm_headers
+_llm_is_local = llm_is_local
+_llm_models_url = llm_models_url
+_parse_llm_json = parse_llm_json
+_video_frames_to_data_uri = video_frames_to_data_uri
+_vision_error = vision_error

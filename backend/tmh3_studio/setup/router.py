@@ -12,7 +12,7 @@ from tmh3_studio.core.config import load_config, save_config
 from tmh3_studio.core.system import set_persistent_env_models
 from tmh3_studio.engine.model_registry import flatten_subfolders_with_hardlinks, scan_models_directory
 from tmh3_studio.setup.schemas import ComfySetupReq, DownloadReq, NewbieBootstrapReq, NewbieSetupReq, QuantizeReq
-from tmh3_studio.setup.service import _resolve_comfy_models_dir, _try_copy_cublas_from_paths, _worker_download_models, _worker_fix_all_env, _worker_fix_cublas, _worker_fix_ffmpeg, _worker_quantize_int4
+from tmh3_studio.setup.service import resolve_comfy_models_dir, try_copy_cublas_from_paths, worker_download_models, worker_fix_all_env, worker_fix_cublas, worker_fix_ffmpeg, worker_quantize_int4
 from tmh3_studio.tasks.manager import TASKS
 from fastapi import APIRouter
 
@@ -47,7 +47,7 @@ def api_pick_folder() -> dict[str, str]:
 def api_setup_comfyui(req: ComfySetupReq) -> dict[str, Any]:
     if not req.path.strip():
         raise HTTPException(status_code=400, detail="请先选择或输入你的 ComfyUI 目录路径")
-    models_dir = _resolve_comfy_models_dir(req.path)
+    models_dir = resolve_comfy_models_dir(req.path)
     if not models_dir.is_dir():
         raise HTTPException(status_code=400, detail=f"找不到目录：{models_dir}")
 
@@ -61,7 +61,7 @@ def api_setup_comfyui(req: ComfySetupReq) -> dict[str, Any]:
         models_dir.parent / "venv",
         Path(os.environ.get("CONDA_PREFIX", "")) if os.environ.get("CONDA_PREFIX") else Path(""),
     ]
-    copied_from = _try_copy_cublas_from_paths([r for r in search_roots if str(r)])
+    copied_from = try_copy_cublas_from_paths([r for r in search_roots if str(r)])
 
     set_persistent_env_models(str(models_dir))
     cfg = load_config()
@@ -107,19 +107,19 @@ def api_setup_newbie(req: NewbieSetupReq) -> dict[str, Any]:
 
 @router.post("/api/fix-cublas")
 def api_fix_cublas() -> dict[str, Any]:
-    TASKS.start_task("env_fix", "自动补齐 CUDA 12 全套运行库", _worker_fix_cublas)
+    TASKS.start_task("env_fix", "自动补齐 CUDA 12 全套运行库", worker_fix_cublas)
     return {"ok": True}
 
 
 @router.post("/api/fix-ffmpeg")
 def api_fix_ffmpeg() -> dict[str, Any]:
-    TASKS.start_task("env_fix", "自动配置免安装 FFmpeg 音视频组件", _worker_fix_ffmpeg)
+    TASKS.start_task("env_fix", "自动配置免安装 FFmpeg 音视频组件", worker_fix_ffmpeg)
     return {"ok": True}
 
 
 @router.post("/api/fix-all-env")
 def api_fix_all_env() -> dict[str, Any]:
-    TASKS.start_task("env_fix", "一键自动补齐 CUDA 12 运行库与 FFmpeg", _worker_fix_all_env)
+    TASKS.start_task("env_fix", "一键自动补齐 CUDA 12 运行库与 FFmpeg", worker_fix_all_env)
     return {"ok": True}
 
 
@@ -129,7 +129,7 @@ def api_download_models(req: DownloadReq) -> dict[str, Any]:
     if not cfg.get("models_dir"):
         raise HTTPException(status_code=400, detail="请先完成模型存放目录设置")
     mdir = Path(cfg["models_dir"])
-    TASKS.start_task("download", f"环境自检 + 智能双源下载 ({len(req.model_ids)} 项模型)", _worker_download_models, req.model_ids, mdir)
+    TASKS.start_task("download", f"环境自检 + 智能双源下载 ({len(req.model_ids)} 项模型)", worker_download_models, req.model_ids, mdir)
     return {"ok": True}
 
 
@@ -167,7 +167,7 @@ def api_oneclick_bootstrap(req: NewbieBootstrapReq) -> dict[str, Any]:
     TASKS.start_task(
         "download",
         f"一键全自动配齐：CUDA 12 + FFmpeg + {bundle_label}",
-        _worker_download_models,
+        worker_download_models,
         missing_ids,
         models_dir,
     )
@@ -182,7 +182,7 @@ def api_quantize_int4(req: QuantizeReq) -> dict[str, Any]:
     TASKS.start_task(
         "quantize",
         f"本机压制极速 INT4 权重 ({req.dst_filename})",
-        _worker_quantize_int4,
+        worker_quantize_int4,
         Path(cfg["models_dir"]),
         req.src_checkpoint,
         req.dst_filename,

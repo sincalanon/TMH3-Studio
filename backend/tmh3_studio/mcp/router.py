@@ -14,14 +14,14 @@ from typing import Any
 from fastapi import HTTPException
 import requests
 from tmh3_studio.core.paths import ROOT_DIR
-from tmh3_studio.mcp.service import MCP_AUTOSTART_SCRIPT, MCP_BRIDGE_LOG, MCP_BRIDGE_SCRIPT, MCP_BRIDGE_URL, MCP_RUN_NAME, _mcp_autostart_read, _mcp_bridge_pid, _mcp_last_activity, _mcp_log_tail
+from tmh3_studio.mcp.service import MCP_AUTOSTART_SCRIPT, MCP_BRIDGE_LOG, MCP_BRIDGE_SCRIPT, MCP_BRIDGE_URL, MCP_RUN_NAME, mcp_autostart_read, mcp_bridge_pid, mcp_last_activity, mcp_log_tail
 from fastapi import APIRouter
 
 router = APIRouter()
 
 @router.get("/api/mcp/status")
 def api_mcp_status() -> dict[str, Any]:
-    pid = _mcp_bridge_pid()
+    pid = mcp_bridge_pid()
     detail: dict[str, Any] = {}
     healthy = False
     try:
@@ -31,7 +31,7 @@ def api_mcp_status() -> dict[str, Any]:
         healthy = bool(detail.get("ok")) and bool(detail.get("tools"))
     except Exception as e:
         detail = {"error": str(e)}
-    activity = _mcp_last_activity()
+    activity = mcp_last_activity()
     # netstat 在中台进程内偶发失效（如刚杀完旧桥接），用 socket 探测端口兜底，避免误报 stopped
     if not pid:
         try:
@@ -57,7 +57,7 @@ def api_mcp_status() -> dict[str, Any]:
         "active": bool(activity.get("active")),
         "error": detail.get("error", ""),
         "log_file": str(MCP_BRIDGE_LOG),
-        "log_tail": _mcp_log_tail(),
+        "log_tail": mcp_log_tail(),
         "checked_at": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
     }
 
@@ -81,7 +81,7 @@ def api_mcp_open_log() -> dict[str, Any]:
 
 @router.post("/api/mcp/stop")
 def api_mcp_stop() -> dict[str, Any]:
-    pid = _mcp_bridge_pid()
+    pid = mcp_bridge_pid()
     killed = False
     if pid:
         try:
@@ -102,7 +102,7 @@ def api_mcp_stop() -> dict[str, Any]:
 
 @router.post("/api/mcp/restart")
 def api_mcp_restart() -> dict[str, Any]:
-    pid = _mcp_bridge_pid()
+    pid = mcp_bridge_pid()
     killed = False
     if pid:
         try:
@@ -146,7 +146,7 @@ def api_mcp_restart() -> dict[str, Any]:
 
 @router.get("/api/mcp/autostart")
 def api_mcp_autostart_get() -> dict[str, Any]:
-    return _mcp_autostart_read()
+    return mcp_autostart_read()
 
 
 @router.post("/api/mcp/autostart")
@@ -179,4 +179,4 @@ def api_mcp_autostart_set(req: dict[str, Any]) -> dict[str, Any]:
         raise
     except Exception as exc:
         raise HTTPException(status_code=500, detail=f"设置开机自启失败：{exc}")
-    return {**_mcp_autostart_read(), "ok": True}
+    return {**mcp_autostart_read(), "ok": True}

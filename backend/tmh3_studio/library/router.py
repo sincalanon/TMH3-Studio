@@ -88,7 +88,7 @@ def prewarm_gallery_thumbs() -> None:
     """后台预热已有视频缩略图，首屏画廊直接命中缓存，不阻塞服务启动。"""
     # 先把落盘的历史批次载进内存，历史任务页重启后也能立即展示
     try:
-        n = TASKS._load_batch_history_from_disk()
+        n = TASKS.load_batch_history_from_disk()
         if n:
             print(f"[历史批次] 已从磁盘载入 {n} 个批次")
     except Exception as exc:

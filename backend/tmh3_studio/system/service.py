@@ -11,7 +11,7 @@ import time
 from typing import Any
 
 from tmh3_studio.core.paths import OUTPUT_DIR, USERDATA_DIR
-from tmh3_studio.core.system import _cpu_usage_percent
+from tmh3_studio.core.system import cpu_usage_percent
 
 # 性能数据缓存：避免前端轮询反复触发采集（nvidia-smi 也要启动进程）
 _PERF_CACHE: dict[str, Any] = {}
@@ -28,7 +28,7 @@ def collect_performance() -> dict[str, Any]:
         cached["cached"] = True
         return cached
 
-    cpu_pct = _cpu_usage_percent()
+    cpu_pct = cpu_usage_percent()
     mem_used_gb = 0.0
     mem_total_gb = 0.0
     vram_used_mb = 0.0

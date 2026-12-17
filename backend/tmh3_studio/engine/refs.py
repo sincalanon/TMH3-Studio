@@ -13,7 +13,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 import re
 
-from tmh3_studio.engine.swap_prompt import _is_audio_path, _is_video_path
+from tmh3_studio.engine.swap_prompt import is_audio_path, is_video_path
 from tmh3_studio.engine.version import RECOMMENDED_TELA, TelaCapabilities
 
 _MP_RE = re.compile(r"^\d+(?:\.\d+)?mp$", re.I)
@@ -45,18 +45,18 @@ def build_multiref(items: list[str], mps: list[str] | None, caps: TelaCapabiliti
     mps = list(mps or [])
     plan = RefPlan()
     clean = [(p.strip(), normalize_mp(mps[i] if i < len(mps) else "")) for i, p in enumerate(items) if p and p.strip()]
-    n_img_total = sum(1 for p, _ in clean if not _is_video_path(p) and not _is_audio_path(p))
+    n_img_total = sum(1 for p, _ in clean if not is_video_path(p) and not is_audio_path(p))
     img_cap = "0.92mp" if n_img_total <= 2 else "0.5mp"  # 与旧版一致：图多时降分辨率保显存
 
     for path, mp in clean:
-        if _is_video_path(path):
+        if is_video_path(path):
             if plan.n_videos >= caps.max_ref_videos:
                 plan.dropped.append(path)
                 continue
             plan.n_videos += 1
             plan.args += ["--ref", f"{path}:{mp}" if mp else path]
             plan.tags.append(f"<Video {plan.n_videos}>")
-        elif _is_audio_path(path):
+        elif is_audio_path(path):
             plan.n_audios += 1
             plan.args += ["--ref", path]
             plan.tags.append(f"<Audio {plan.n_audios}>")
@@ -69,7 +69,7 @@ def build_multiref(items: list[str], mps: list[str] | None, caps: TelaCapabiliti
             plan.tags.append(f"<Picture {plan.n_images}>")
 
     if plan.dropped:
-        if not caps.multi_ref_video and any(_is_video_path(p) for p in plan.dropped):
+        if not caps.multi_ref_video and any(is_video_path(p) for p in plan.dropped):
             plan.warnings.append(
                 f"当前 tela {caps.version or '(未知版本)'} 不支持多段参考视频，已只使用第 1 段；升级到 ≥ 0.4.36（推荐 {RECOMMENDED_TELA}）可用全部视频"
             )

@@ -7,7 +7,7 @@ from typing import Any
 from fastapi import HTTPException
 from tmh3_studio.core.config import load_workflows, save_workflows
 from tmh3_studio.workflows.schemas import WorkflowDeleteReq, WorkflowResolveReq, WorkflowSaveReq
-from tmh3_studio.workflows.service import _workflow_resolve_payload
+from tmh3_studio.workflows.service import workflow_resolve_payload
 from fastapi import APIRouter
 from tmh3_studio.responses import WorkflowsResponse
 
@@ -39,7 +39,7 @@ def api_workflows_delete(req: WorkflowDeleteReq) -> dict[str, Any]:
 
 @router.post("/api/workflows/resolve")
 def api_workflows_resolve(req: WorkflowResolveReq) -> dict[str, Any]:
-    payload = _workflow_resolve_payload(req.name, req.base)
+    payload = workflow_resolve_payload(req.name, req.base)
     kind = str(payload.get("kind") or "").lower()
     if not kind:
         wf = load_workflows().get("workflows", {}).get(req.name, {})

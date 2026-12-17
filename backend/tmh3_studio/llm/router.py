@@ -9,7 +9,7 @@ from typing import Any
 from fastapi import HTTPException
 import requests
 from tmh3_studio.core.config import load_config
-from tmh3_studio.llm.service import _clean_model_output, _ensure_upload_path, _extract_llm_content, _image_to_data_uri, _llm_chat_url, _llm_configured, _llm_headers, _llm_is_local, _llm_models_url, _parse_llm_json, _video_frames_to_data_uri, _vision_error
+from tmh3_studio.llm.service import clean_model_output, ensure_upload_path, extract_llm_content, image_to_data_uri, llm_chat_url, llm_configured, llm_headers, llm_is_local, llm_models_url, parse_llm_json, video_frames_to_data_uri, vision_error
 from tmh3_studio.llm.schemas import AiWritePromptReq, AnalyzeMediaReq, LlmModelsReq, LlmTestReq, PolishPromptReq
 from fastapi import APIRouter
 
@@ -23,7 +23,7 @@ def api_llm_test(req: LlmTestReq) -> dict[str, Any]:
     model = (req.llm_model or cfg.get("llm_model") or "").strip()
     if not base:
         raise HTTPException(status_code=400, detail="请先填写接口地址（Base URL）")
-    if not key and not _llm_is_local(base):
+    if not key and not llm_is_local(base):
         raise HTTPException(status_code=400, detail="请填写 API Key（本地 Ollama / LM Studio 可留空）")
     if not model:
         raise HTTPException(status_code=400, detail="请先填写模型名称")
@@ -31,8 +31,8 @@ def api_llm_test(req: LlmTestReq) -> dict[str, Any]:
     t0 = time.monotonic()
     try:
         resp = requests.post(
-            _llm_chat_url(base),
-            headers=_llm_headers(key),
+            llm_chat_url(base),
+            headers=llm_headers(key),
             json={"model": model, "messages": [{"role": "user", "content": "Reply with OK only."}], "max_tokens": 64, "temperature": 0},
             timeout=30,
         )
@@ -52,7 +52,7 @@ def api_llm_test(req: LlmTestReq) -> dict[str, Any]:
         data = resp.json()
     except Exception as exc:
         raise HTTPException(status_code=502, detail="接口返回的不是有效 JSON，请确认 Base URL 指向 OpenAI 兼容接口。") from exc
-    return {"ok": True, "model": data.get("model") or model, "reply": _extract_llm_content(data)[:60], "latency_ms": latency_ms}
+    return {"ok": True, "model": data.get("model") or model, "reply": extract_llm_content(data)[:60], "latency_ms": latency_ms}
 
 
 @router.post("/api/llm/models")
@@ -62,10 +62,10 @@ def api_llm_models(req: LlmModelsReq) -> dict[str, Any]:
     key = (req.llm_api_key if req.llm_api_key != "" else (cfg.get("llm_api_key") or "")).strip()
     if not base:
         raise HTTPException(status_code=400, detail="请先填写接口地址（Base URL）")
-    if not key and not _llm_is_local(base):
+    if not key and not llm_is_local(base):
         raise HTTPException(status_code=400, detail="请先填写 API Key")
     try:
-        resp = requests.get(_llm_models_url(base), headers=_llm_headers(key), timeout=15)
+        resp = requests.get(llm_models_url(base), headers=llm_headers(key), timeout=15)
     except Exception as exc:
         raise HTTPException(status_code=502, detail=f"拉取模型列表失败：{exc}") from exc
     if not resp.ok:
@@ -84,7 +84,7 @@ def api_llm_models(req: LlmModelsReq) -> dict[str, Any]:
 def api_analyze_media(req: AnalyzeMediaReq) -> dict[str, Any]:
     """Looks at the uploaded role image and/or source video with the configured vision model and returns form fields."""
     cfg = load_config()
-    if not _llm_configured(cfg):
+    if not llm_configured(cfg):
         raise HTTPException(status_code=400, detail="尚未配置大模型接口，请到右上角『⚙ 设置』填写支持看图的模型。")
     model_name = (cfg.get("llm_model") or "").strip()
     has_role = bool(req.role_image.strip())
@@ -96,8 +96,8 @@ def api_analyze_media(req: AnalyzeMediaReq) -> dict[str, Any]:
 
     strict = "Return STRICT JSON only — no markdown fences, no commentary. "
     if has_role:
-        path = _ensure_upload_path(req.role_image)
-        image_uri = _image_to_data_uri(path)
+        path = ensure_upload_path(req.role_image)
+        image_uri = image_to_data_uri(path)
         sys_prompt = (
             "You help fill in a character-swap form for a video generation model. The image is the reference of the NEW "
             "character that will replace a person in a video. " + strict +
@@ -116,8 +116,8 @@ def api_analyze_media(req: AnalyzeMediaReq) -> dict[str, Any]:
             {"type": "image_url", "image_url": {"url": image_uri}},
         ]
     else:
-        path = _ensure_upload_path(req.guide_video)
-        image_uri = _video_frames_to_data_uri(path)
+        path = ensure_upload_path(req.guide_video)
+        image_uri = video_frames_to_data_uri(path)
         sys_prompt = (
             "You help fill in a character-swap form. The image shows one frame, or several frames side by side (left to right), "
             "taken from the SOURCE video that will be edited: ONE person in it will be replaced by a new character. Decide who. " + strict +
@@ -137,8 +137,8 @@ def api_analyze_media(req: AnalyzeMediaReq) -> dict[str, Any]:
 
     try:
         resp = requests.post(
-            _llm_chat_url(cfg["llm_api_base"]),
-            headers=_llm_headers(cfg.get("llm_api_key", "")),
+            llm_chat_url(cfg["llm_api_base"]),
+            headers=llm_headers(cfg.get("llm_api_key", "")),
             json={
                 "model": model_name,
                 "messages": [
@@ -155,11 +155,11 @@ def api_analyze_media(req: AnalyzeMediaReq) -> dict[str, Any]:
     except Exception as exc:
         raise HTTPException(status_code=502, detail=f"调用大模型接口失败：{exc}") from exc
     if not resp.ok:
-        raise _vision_error(resp, model_name)
+        raise vision_error(resp, model_name)
 
-    raw_text = _extract_llm_content(resp.json())
+    raw_text = extract_llm_content(resp.json())
     try:
-        parsed = _parse_llm_json(raw_text)
+        parsed = parse_llm_json(raw_text)
     except Exception as exc:
         raise HTTPException(status_code=502, detail="模型返回的内容不是有效 JSON，请重试或更换视觉模型。") from exc
 
@@ -188,14 +188,14 @@ def api_ai_write_prompt(req: AiWritePromptReq) -> dict[str, Any]:
     Tag numbering must match what the render workers pass to tela: pictures become <Picture 1..N> in upload order,
     and videos / audios are numbered per kind (<Video N>, <Audio N>)."""
     cfg = load_config()
-    if not _llm_configured(cfg):
+    if not llm_configured(cfg):
         raise HTTPException(status_code=400, detail="尚未配置大模型接口，请到右上角『⚙ 设置』填写支持看图的模型。")
     model_name = (cfg.get("llm_model") or "").strip()
     if not model_name:
         raise HTTPException(status_code=400, detail="请先在『⚙ 设置』填写模型名称。")
     if req.mode not in ("image", "video_standard", "video_multiref", "video_fl2va"):
         raise HTTPException(status_code=400, detail=f"无效的写词模式：{req.mode}")
-    image_uris = [_image_to_data_uri(_ensure_upload_path(p)) for p in req.images[:9] if p.strip()]
+    image_uris = [image_to_data_uri(ensure_upload_path(p)) for p in req.images[:9] if p.strip()]
     if not image_uris:
         raise HTTPException(status_code=400, detail="没有参考图时请先写几句草稿，再点「AI 写提示词」。")
 
@@ -268,8 +268,8 @@ def api_ai_write_prompt(req: AiWritePromptReq) -> dict[str, Any]:
 
     try:
         resp = requests.post(
-            _llm_chat_url(cfg["llm_api_base"]),
-            headers=_llm_headers(cfg.get("llm_api_key", "")),
+            llm_chat_url(cfg["llm_api_base"]),
+            headers=llm_headers(cfg.get("llm_api_key", "")),
             json={
                 "model": model_name,
                 "messages": [
@@ -286,9 +286,9 @@ def api_ai_write_prompt(req: AiWritePromptReq) -> dict[str, Any]:
     except Exception as exc:
         raise HTTPException(status_code=502, detail=f"调用大模型接口失败：{exc}") from exc
     if not resp.ok:
-        raise _vision_error(resp, model_name)
+        raise vision_error(resp, model_name)
 
-    out = _clean_model_output(_extract_llm_content(resp.json()))
+    out = clean_model_output(extract_llm_content(resp.json()))
     if not out:
         raise HTTPException(status_code=502, detail="模型返回了空内容，请重试或更换模型。")
     return {"ok": True, "prompt": out, "model": model_name}
@@ -300,10 +300,10 @@ def api_polish_prompt(req: PolishPromptReq) -> dict[str, str]:
     text = req.raw_text.strip()
     if not text:
         raise HTTPException(status_code=400, detail="请先输入简要画面或角色要点，再调用 AI 扩写")
-    if not _llm_configured(cfg):
+    if not llm_configured(cfg):
         raise HTTPException(status_code=400, detail="尚未在右上角『⚙ 设置』配置大模型接口；无 AI 接口时可直接使用面板中自动生成的提示词，或点『📋 套用模板』按钮。")
 
-    base_url = _llm_chat_url(cfg["llm_api_base"])
+    base_url = llm_chat_url(cfg["llm_api_base"])
 
     if req.mode == "swap":
         target_raw = req.target_desc.strip()
@@ -393,7 +393,7 @@ def api_polish_prompt(req: PolishPromptReq) -> dict[str, str]:
             "Output ONLY the 3-section prompt."
         )
 
-    headers = _llm_headers(cfg.get("llm_api_key", ""))
+    headers = llm_headers(cfg.get("llm_api_key", ""))
     try:
         resp = requests.post(
             base_url,
@@ -410,7 +410,7 @@ def api_polish_prompt(req: PolishPromptReq) -> dict[str, str]:
         )
         if not resp.ok:
             raise HTTPException(status_code=502, detail=f"大模型接口返回错误 ({resp.status_code}): {resp.text[:160]}")
-        out = _extract_llm_content(resp.json())
+        out = extract_llm_content(resp.json())
         return {"prompt": out, "engine": "llm"}
     except HTTPException:
         raise

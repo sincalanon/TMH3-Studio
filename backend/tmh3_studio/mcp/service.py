@@ -18,7 +18,7 @@ MCP_AUTOSTART_SCRIPT = _MCP_DIR / "mcp-autostart.ps1"
 MCP_RUN_NAME = "TelaMcpBridge"          # HKCU Run 项名（开机自启）
 
 
-def _mcp_log_tail(max_lines: int = 40, max_chars: int = 4000) -> str:
+def mcp_log_tail(max_lines: int = 40, max_chars: int = 4000) -> str:
     """读取桥接日志末尾，供界面滚动查看错误。"""
     try:
         if not MCP_BRIDGE_LOG.exists():
@@ -31,7 +31,7 @@ def _mcp_log_tail(max_lines: int = 40, max_chars: int = 4000) -> str:
         return ""
 
 
-def _mcp_bridge_pid() -> int | None:
+def mcp_bridge_pid() -> int | None:
     """查 17861 监听进程 PID（Windows netstat）。"""
     try:
         out = subprocess.run(
@@ -51,7 +51,7 @@ def _mcp_bridge_pid() -> int | None:
     return None
 
 
-def _mcp_last_activity(active_window: int = 2) -> dict[str, Any]:
+def mcp_last_activity(active_window: int = 2) -> dict[str, Any]:
     """本次桥接启动后最近一次工具调用，并判断当前是否处于活跃调用期。
 
     从日志末尾向前扫描，遇到"Tela MCP 桥接启动"即停止，确保只统计本次启动之后
@@ -86,7 +86,7 @@ def _mcp_last_activity(active_window: int = 2) -> dict[str, Any]:
 
 
 # ---------- MCP 开机自启（HKCU Run 项，带端口检测的 ps1，避免与计划任务重复启动） ----------
-def _mcp_autostart_read() -> dict[str, Any]:
+def mcp_autostart_read() -> dict[str, Any]:
     """读取开机自启状态。任何异常都安全降级为未启用。"""
     enabled = False
     command = ""
@@ -105,3 +105,10 @@ def _mcp_autostart_read() -> dict[str, Any]:
     except Exception:
         pass
     return {"enabled": enabled, "command": command, "script": str(MCP_AUTOSTART_SCRIPT)}
+
+
+# ---- 旧名兼容（Phase 1b：跨模块函数改为公开命名，旧的 _ 前缀名保留为别名）----
+_mcp_autostart_read = mcp_autostart_read
+_mcp_bridge_pid = mcp_bridge_pid
+_mcp_last_activity = mcp_last_activity
+_mcp_log_tail = mcp_log_tail

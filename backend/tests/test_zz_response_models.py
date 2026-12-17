@@ -90,10 +90,10 @@ def test_openapi_has_response_schemas(client):
 
 def test_batch_ids_unique_within_same_second():
     from tmh3_studio.tasks.manager import TASKS
-    a = TASKS._new_batch_id()
+    a = TASKS.new_batch_id()
     TASKS.batch_history[a] = {"batch_id": a, "items": []}
     try:
-        b = TASKS._new_batch_id()
+        b = TASKS.new_batch_id()
         assert b != a and b.startswith(a.split("-")[0])
     finally:
         TASKS.batch_history.pop(a, None)

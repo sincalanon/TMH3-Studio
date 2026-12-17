@@ -31,7 +31,7 @@ def save_workflows(data: dict[str, Any]) -> None:
     tmp.replace(WORKFLOWS_FILE)
 
 
-def _machine_fingerprint() -> str:
+def machine_fingerprint() -> str:
     """本机指纹：仅同一台机器 + 同一 Windows 用户才认可缓存，他人拿到文件也不会加载。"""
     seed = "|".join([
         os.environ.get("COMPUTERNAME", ""),
@@ -70,3 +70,7 @@ def save_config(cfg: dict[str, Any]) -> None:
     tmp = CONFIG_FILE.with_suffix(".tmp")
     tmp.write_text(json.dumps(cfg, ensure_ascii=False, indent=2), encoding="utf-8")
     tmp.replace(CONFIG_FILE)
+
+
+# ---- 旧名兼容（Phase 1b：跨模块函数改为公开命名，旧的 _ 前缀名保留为别名）----
+_machine_fingerprint = machine_fingerprint

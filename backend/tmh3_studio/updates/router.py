@@ -5,9 +5,9 @@ from __future__ import annotations
 import time
 from typing import Any
 
-from tmh3_studio.updates.service import CLIENT_VERSION, TELA_API, TELA_REPO, UPDATE_API, UPDATE_REPO, _UPDATE_CACHE, _UPDATE_TTL, _check_one_release, _detect_tela_version, _github_token
+from tmh3_studio.updates.service import CLIENT_VERSION, TELA_API, TELA_REPO, UPDATE_API, UPDATE_REPO, _UPDATE_CACHE, _UPDATE_TTL, check_one_release, detect_tela_version_text, github_token
 from tmh3_studio.engine.version import RECOMMENDED_TELA
-from tmh3_studio.updates.service import _annotate_tela_recommended
+from tmh3_studio.updates.service import annotate_tela_recommended
 from fastapi import APIRouter
 
 router = APIRouter()
@@ -17,7 +17,7 @@ def api_local_versions():
     """仅返回本机版本号，不访问网络；版本更新页进入时即时展示。"""
     return {
         "client": CLIENT_VERSION,
-        "tela": _detect_tela_version() or "",
+        "tela": detect_tela_version_text() or "",
         "tela_recommended": RECOMMENDED_TELA,
     }
 
@@ -35,12 +35,12 @@ def api_check_update(force: bool = False) -> dict[str, Any]:
         return {**_UPDATE_CACHE["data"], "cached": True}
     headers = {"Accept": "application/vnd.github+json",
                "User-Agent": "Tela-Studio-Version-Check"}
-    gh_tok = _github_token()
+    gh_tok = github_token()
     if gh_tok:
         headers["Authorization"] = f"Bearer {gh_tok}"
 
-    client = _check_one_release(UPDATE_API, UPDATE_REPO, CLIENT_VERSION, headers)
-    tela = _annotate_tela_recommended(_check_one_release(TELA_API, TELA_REPO, _detect_tela_version(), headers))
+    client = check_one_release(UPDATE_API, UPDATE_REPO, CLIENT_VERSION, headers)
+    tela = annotate_tela_recommended(check_one_release(TELA_API, TELA_REPO, detect_tela_version_text(), headers))
 
     result: dict[str, Any] = {
         "client": client,
